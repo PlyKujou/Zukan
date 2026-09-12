@@ -15,8 +15,8 @@ import {
   UserCircle2,
   Zap,
 } from "lucide-react";
-import { getTopAnime, getSeasonNow, getAnimeByGenre } from "@/lib/anilist";
-import type { JikanAnime } from "@/lib/anilist";
+import { getTopAnime, getSeasonNow, getAnimeByGenre } from "@/lib/media";
+import type { JikanAnime } from "@/lib/media";
 import { createClient } from "@/lib/supabase/server";
 import { getZukanRatings } from "@/lib/supabase/ratings";
 

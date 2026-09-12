@@ -5,8 +5,8 @@ import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { AnimeCard } from "@/components/AnimeCard";
 import {
   searchAnime, getSeasonNow, getTopAnime, getAnimeByGenre, getTopMovies, type MediaType,
-} from "@/lib/anilist";
-import type { JikanAnime } from "@/lib/anilist";
+} from "@/lib/media";
+import type { JikanAnime } from "@/lib/media";
 import { createClient } from "@/lib/supabase/server";
 import { getZukanRatings } from "@/lib/supabase/ratings";
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { MediaType } from "@/lib/anilist";
+import type { MediaType } from "@/lib/media";
 import { type ListStatus, STATUS_COLORS, getStatusLabels } from "@/lib/listStatus";
 
 interface Props {

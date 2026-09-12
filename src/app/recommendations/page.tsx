@@ -52,11 +52,9 @@ function AnimePicker({
     if (!q.trim()) { setResults([]); return; }
     setSearching(true);
     try {
-      const res = await fetch(
-        `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=6&sfw`
-      );
+      const res = await fetch(`/api/media/search?q=${encodeURIComponent(q)}`);
       const json = await res.json();
-      setResults(json.data ?? []);
+      setResults((json.data ?? []).slice(0, 8));
     } catch { setResults([]); }
     setSearching(false);
   }, []);
