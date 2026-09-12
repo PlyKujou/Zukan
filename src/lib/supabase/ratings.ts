@@ -1,5 +1,5 @@
 import { createClient } from "./server";
-import type { MediaType } from "@/lib/anilist";
+import type { MediaType } from "@/lib/media";
 
 /** Returns a map of mal_id → average Zukan rating string for the given ids. */
 export async function getZukanRatings(malIds: number[], mediaType: MediaType = "anime"): Promise<Record<number, string>> {

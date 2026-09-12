@@ -5,26 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Check, Heart, Star, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { Anime } from "@/lib/anilist";
+import type { Anime } from "@/lib/media";
 
 const SWIPE_THRESHOLD = 90;
 const DISMISSED_KEY = "zukan_dismissed";
 const DISMISSED_RESHOW_CHANCE = 0.07;
-
-// Demographics that AniList treats as tags rather than genres
-const TAG_GENRES = new Set(["Shounen", "Shoujo", "Seinen", "Josei", "Isekai"]);
-
-interface AnilistRaw {
-  idMal: number | null;
-  title: { romaji: string; english: string | null };
-  coverImage: { large: string; extraLarge: string };
-  description: string | null;
-  episodes: number | null;
-  averageScore: number | null;
-  genres: string[];
-  status: string;
-  startDate: { year: number | null };
-}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -54,46 +39,13 @@ function saveDismissed(ids: Set<number>) {
 async function fetchBatch(genres: string[], page: number): Promise<Anime[]> {
   try {
     const genre = genres[Math.floor(Math.random() * genres.length)];
-    const filterKey = TAG_GENRES.has(genre) ? "tag" : "genre";
-    const res = await fetch("https://graphql.anilist.co", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        query: `query ($page: Int) {
-          Page(page: $page, perPage: 24) {
-            media(type: ANIME, ${filterKey}: "${genre}", sort: SCORE_DESC, averageScore_greater: 65, status_not: NOT_YET_RELEASED) {
-              idMal title { romaji english } coverImage { large extraLarge }
-              description(asHtml: false) episodes averageScore genres status startDate { year }
-            }
-          }
-        }`,
-        variables: { page },
-      }),
-      cache: "no-store",
-    });
+    const res = await fetch(
+      `/api/media/genre?genre=${encodeURIComponent(genre)}&page=${page}&limit=24`,
+      { cache: "no-store" }
+    );
     if (!res.ok) return [];
     const json = await res.json();
-    if (json.errors) return [];
-    const media: AnilistRaw[] = json.data?.Page?.media ?? [];
-    return media
-      .filter((m) => m.idMal != null)
-      .map((m): Anime => ({
-        mal_id: m.idMal!,
-        mediaType: "anime",
-        title: m.title.romaji,
-        title_english: m.title.english,
-        images: { jpg: { image_url: m.coverImage.large, large_image_url: m.coverImage.extraLarge || m.coverImage.large } },
-        synopsis: m.description,
-        episodes: m.episodes,
-        chapters: null,
-        volumes: null,
-        score: m.averageScore != null ? m.averageScore / 10 : null,
-        genres: m.genres.map((name, i) => ({ mal_id: i + 1, name })),
-        status: m.status,
-        aired: { string: "", from: m.startDate?.year ? `${m.startDate.year}-01-01` : null },
-        year: m.startDate?.year ?? null,
-        broadcast: null,
-      }));
+    return (json.data ?? []) as Anime[];
   } catch { return []; }
 }
 

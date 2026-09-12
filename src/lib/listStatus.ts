@@ -1,4 +1,4 @@
-import type { MediaType } from "./anilist";
+import type { MediaType } from "./media";
 
 export type ListStatus = "watching" | "completed" | "plan_to_watch" | "on_hold" | "dropped";
 

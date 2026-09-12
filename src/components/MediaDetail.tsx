@@ -1,4 +1,4 @@
-import { getAnime, type MediaType } from "@/lib/anilist";
+import { getAnime, type MediaType } from "@/lib/media";
 import Image from "next/image";
 import { Star } from "lucide-react";
 import { AddToListButton } from "@/components/AddToListButton";

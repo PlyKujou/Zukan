@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
-import type { JikanAnime } from "@/lib/anilist";
+import type { JikanAnime } from "@/lib/media";
 import { Plus, Check, Star } from "lucide-react";
 import { type ListStatus, STATUS_COLORS, getStatusLabels } from "@/lib/listStatus";
 

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import type { MediaType } from "@/lib/anilist";
+import type { MediaType } from "@/lib/media";
 
 interface Comment {
   id: string;

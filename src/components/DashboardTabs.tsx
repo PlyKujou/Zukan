@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { Plus, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { QuickStatusButton } from "@/components/QuickStatusButton";
-import type { MediaType } from "@/lib/anilist";
+import type { MediaType } from "@/lib/media";
 import { type ListStatus, STATUS_ORDER, getStatusLabels } from "@/lib/listStatus";
 
 const PAGE_SIZE = 30;

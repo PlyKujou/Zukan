@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { DashboardTabs } from "@/components/DashboardTabs";
-import type { MediaType } from "@/lib/anilist";
+import type { MediaType } from "@/lib/media";
 import { STATUS_ORDER, type ListStatus } from "@/lib/listStatus";
 
 interface Entry {
