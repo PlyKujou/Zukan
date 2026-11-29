@@ -31,6 +31,8 @@ grant usage on schema public, auth to anon, authenticated, service_role;
 const files = [
   "supabase-schema.sql",
   "supabase/migrations/001_media_catalog.sql",
+  "supabase/migrations/002_discovery.sql",
+  "supabase/migrations/002_profile_banner.sql",
   "supabase/migrations/003_drop_email_lookup.sql",
   "supabase/migrations/004_baseline_untracked_tables.sql",
   "supabase/migrations/005_privacy_safety.sql",
@@ -49,7 +51,7 @@ for (const f of files) {
   catch (e) { console.log(`ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
 // idempotency: re-run everything from 004 on
-for (const f of files.slice(3)) {
+for (const f of files.slice(5)) {
   try { await db.exec(readFileSync(join(repo, f), "utf8")); }
   catch (e) { console.log(`RE-RUN ERROR in ${f}: ${e.message}`); process.exit(1); }
 }

@@ -21,6 +21,7 @@ import {
   Bell,
   Bookmark,
   Users,
+  Shuffle,
   LogOut,
   Menu,
   X,
@@ -31,6 +32,8 @@ interface NavItem {
   label: string;
   icon: React.ElementType;
   authRequired?: boolean;
+  /** Full page load via <a> — for route handlers like /random that must not be prefetched. */
+  hardNav?: boolean;
 }
 
 interface NavGroup {
@@ -46,6 +49,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/search", label: "Search", icon: Search },
       { href: "/season", label: "Season", icon: Tv2 },
       { href: "/guilds", label: "Guilds", icon: Shield },
+      { href: "/random", label: "Surprise me", icon: Shuffle, hardNav: true },
     ],
   },
   {
@@ -110,8 +114,9 @@ function NavLink({
   onClick?: () => void;
 }) {
   const Icon = item.icon;
+  const Tag = item.hardNav ? "a" : Link;
   return (
-    <Link
+    <Tag
       href={item.href}
       onClick={onClick}
       className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${
@@ -134,7 +139,7 @@ function NavLink({
       <Icon size={17} strokeWidth={active ? 2.5 : 2} className="relative shrink-0" />
       <span className="relative">{item.label}</span>
       {item.href === "/notifications" && <UnseenBadge />}
-    </Link>
+    </Tag>
   );
 }
 
