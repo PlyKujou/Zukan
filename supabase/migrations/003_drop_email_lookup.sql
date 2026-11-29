@@ -8,5 +8,4 @@
 -- this in the Supabase SQL editor. (Running it first breaks username login on
 -- the old deployment until the new one is live.)
 
-revoke all on function public.get_email_by_username(text) from public, anon, authenticated;
 drop function if exists public.get_email_by_username(text);
