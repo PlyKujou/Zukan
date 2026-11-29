@@ -100,10 +100,10 @@ New routes are additive. Existing URLs keep working: they stay where they are or
 
 ```
 Home              /                         (landing when logged out, personal home when in)
-Discover          /discover                 hub: trending, seasonal, genres, "Match"
+Explore           /explore                  (new) hub: trending, seasonal, genres, tools
   ├ Search        /search?q=&type=          (existing — becomes the results view)
   ├ Season        /season                   (existing)
-  ├ Match         /discover/match           (existing /discover swipe UI moves here*)
+  ├ Match         /discover                 (existing swipe UI — URL unchanged)
   └ Recs          /recommendations          (existing)
 Media             /anime/[id]  /manga/[id]  (existing)
 Community         /community                feed: following · guilds · reviews · global
@@ -117,8 +117,10 @@ Profile           /profile/[username]       (existing) + /watchlist (existing)
 Settings          /settings                 (new; absorbs /profile/edit + appearance)
 ```
 
-\* `/discover` is currently the Match swipe UI. Moving it is the only URL change. Ship a
-redirect, or keep Match at `/discover` and name the hub `/explore`; see open question Q1.
+**Decided (Q1):** the new hub lives at `/explore`. Match keeps its existing `/discover`
+URL, so **no existing URL changes and no redirects are needed**. In the UI, Match is
+labelled "Match" and is reached from the Explore hub's Tools section and the command
+palette.
 
 ### 2.2 Navigation model
 
@@ -130,7 +132,7 @@ redirect, or keep Match at `/discover` and name the hub `/explore`; see open que
 │ [⌘K Search…] │  ← global command palette (media, users, guilds)
 │              │
 │ ⌂ Home       │
-│ ◎ Discover   │
+│ ◎ Explore    │
 │ ☰ Community  │
 │              │
 │ LIBRARY      │
@@ -156,7 +158,7 @@ redirect, or keep Match at `/discover` and name the hub `/explore`; see open que
 │          content            │
 │                             │
 ├─────────────────────────────┤
-│  ⌂     ◎      ＋     ☰    ▤ │  Home · Discover · Log · Community · Library
+│  ⌂     ◎      ＋     ☰    ▤ │  Home · Explore · Log · Community · Library
 └─────────────────────────────┘
 ```
 
@@ -233,13 +235,13 @@ Changes from today: an anime/manga toggle (U1), `[+1]` inline on Continue cards,
 friends feed promoted above recommendations, Quick Links removed (C8), "Airing today"
 derived from season data, and the weekly stat replacing the 3 static stat tiles.
 
-### 3.2 Discovery
+### 3.2 Discovery (`/explore`)
 
 Goal: replace the 15-carousel wall (U4) with a browsable, filterable hub.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
-│ Discover                                        [Anime | Manga]       │
+│ Explore                                         [Anime | Manga]       │
 │ [🔍 Search titles, studios, people…                         ]          │
 │ Genre ▾  Year ▾  Season ▾  Format ▾  Status ▾  Sort: Trending ▾       │  ← filter chips, URL-synced
 ├───────────────────────────────────────────────────────────────────────┤
@@ -252,7 +254,7 @@ Goal: replace the 15-carousel wall (U4) with a browsable, filterable hub.
 │ [Action] [Romance] [Mystery] [Slice of Life] [Horror] [Sci-Fi] …      │
 ├───────────────────────────────────────────────────────────────────────┤
 │ TOOLS                                                                 │
-│ ┌ Match ───────────┐ ┌ Recommendations ┐ ┌ Top 100 ────────┐          │
+│ ┌ Match (/discover)┐ ┌ Recommendations ┐ ┌ Top 100 ────────┐          │
 │ │ swipe to build   │ │ fan-written      │ │ all-time chart  │          │
 │ │ your backlog     │ │ "if you liked…"  │ │                 │          │
 │ └──────────────────┘ └──────────────────┘ └─────────────────┘          │
@@ -470,17 +472,28 @@ Order is by impact and risk:
 3. **Profile** (§3.4): banner area with a generated default, Anime/Manga tabs (fixes U1),
    Taste DNA from favorite genres and entries, stamps restyle.
 4. **Home** (§3.1): logged-in rewrite, landing refresh.
-5. **Discovery hub** (§3.2): filters, genre tiles, lazy rows (fixes U4).
+5. **Explore hub** at `/explore` (§3.2): filters, genre tiles, lazy rows (fixes U4). The sidebar's Search/Season/Match/Recs items collapse into one "Explore" entry.
 6. **Community feed** (§3.5) v1: merge activity + guild posts + reviews with grouping.
 7. Season calendar: agenda view on mobile.
 
-### Phase 4 — Customization & cosmetics (needs backend, §5)
+### Phase 4a — Earned customization (needs backend, §5)
 
 - Palettes (including the custom-color OKLCH clamp) synced to the profile.
 - Profile banners (upload, focal point, scrim) and avatar frames.
 - Structural themes (`paper`, `neon`, `shoujo`, `brutalist`, `manga-panel`) via the theme
   registry, and an unlock engine driven by existing activity data.
 - "Show others' profile themes" viewer setting.
+
+### Phase 4b — Optional paid cosmetics (needs backend + payments, §5)
+
+Ships only after 4a is live and the earned catalog is substantial, so paid items add to
+the system rather than define it. Follows the guardrails in `DESIGN_SYSTEM.md` §8.5.
+
+- A separate **Supporter collection** of cosmetic-only items (themes, frames, banners).
+- A cosmetics "shelf" in settings showing earned, owned and locked items, with the earn
+  path or price clearly stated for each.
+- Purchase flow, receipts and entitlement sync. The payment provider is chosen when this
+  phase is scoped.
 
 ### Phase 5 — Social expansion (needs backend, §5)
 
@@ -499,6 +512,7 @@ Nothing below is changed in this planning phase. Listed so later work can be sco
 |---|---|
 | Cross-device appearance settings | `profiles` field(s) for mode/palette/theme |
 | Banners, frames, themes, unlocks | Storage bucket for banners; `user_unlocks` table; `profiles.equipped` jsonb; server-side unlock evaluation |
+| Paid cosmetics (Phase 4b) | Payment provider integration, webhook-driven entitlements written into `user_unlocks` (source = `purchase`), refund handling |
 | Custom lists | `lists` + `list_items` (+ `list_likes`) tables with RLS |
 | Reactions / replies / review likes | `reactions` table (polymorphic target) and reply threading |
 | Guild unread / presence | Per-member last-read timestamp; optional Supabase Realtime |
@@ -537,13 +551,16 @@ Nothing below is changed in this planning phase. Listed so later work can be sco
 - *Local dev performance.* The project notes say `next dev` struggles on the current
   machine. Visual-regression screenshots may need to run in CI or Vercel previews.
 
+**Decided (2026-11-29)**
+
+- **Q1 → Hub at `/explore`.** Match stays at `/discover`; no URL changes.
+- **Q2 → Dark ink text on bright vermilion.** `--color-on-accent: #140a06` in dark mode
+  (5.9:1); the fill stays `#ff4e2a`. Light mode keeps white on `#c4351a`.
+- **Q3 → Earned plus optional paid.** Most cosmetics are earned through activity; a
+  separate cosmetic-only Supporter collection can be bought (Phase 4b).
+
 **Open questions**
 
-- **Q1:** Keep the Match swipe UI at `/discover` and call the hub `/explore`, or move
-  Match to `/discover/match` with a redirect?
-- **Q2:** Primary button: dark-ink text on bright vermilion (recommended), or white on a
-  darker vermilion?
-- **Q3:** Should cosmetics ever be purchasable, or always earned?
 - **Q4:** Default star display: 10-point segments (matches MAL import) or 5 stars with
   halves (Letterboxd-like)? The proposal is a user preference with 10-point as default.
 - **Q5:** Should guilds get real-time chat (Discord-like), or stay as async threads?

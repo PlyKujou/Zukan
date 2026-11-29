@@ -162,12 +162,16 @@ opacity, or none. Shadows become warm (`rgba(60,40,20,0.08)`) instead of black.
 ### 3.3 Accessibility fix: text on the accent
 
 Today `.btn-primary` puts white text on `#ff4e2a`, which is **3.29:1** and fails WCAG AA
-for 14px text. Options:
+for 14px text.
 
-- **Recommended:** dark ink text (`#140a06`, 5.9:1) on the bright vermilion in dark mode.
-  It reads like a red seal pressed with black ink, which suits the brand.
-- Alternative: keep white text and darken the fill to `#c93512` (5.25:1). It is safer
-  visually but loses the vibrancy.
+**Decided:** dark ink text (`#140a06`, 5.9:1) on the bright vermilion in dark mode. It
+reads like a red seal pressed with black ink, which suits the brand. The fill stays
+`#ff4e2a`. This applies to every accent fill: primary buttons, active tabs, the selected
+status in menus, and count badges on active tabs (today `rgba(255,255,255,0.2)` on
+white text becomes `rgb(20 10 6 / .15)` on ink text).
+
+(Rejected alternative: white text on a darker `#c93512` fill, 5.25:1. It passed, but
+lost the vibrancy.)
 
 Light mode already passes with white on `#c4351a`.
 
@@ -437,9 +441,10 @@ Customization is Zukan's Steam/Discord-style "flex". It follows these **guardrai
    (default on) falls back to the default theme.
 3. **Legibility is enforced, not suggested.** Every theme and palette is validated
    against the contrast table in §3. Banners always get a scrim under text.
-4. **Earned, not bought (by default).** Unlocks come from activity: achievements,
-   seasonal events and guild participation. This fits a hobby community and avoids
-   pay-to-flex. Any future paid tier should be strictly cosmetic.
+4. **Earned first, paid optional.** Most cosmetics unlock through activity:
+   achievements, seasonal events and guild participation. A separate, clearly labelled
+   **Supporter collection** can be bought. Paid items are cosmetic-only and follow the
+   rules in §8.5.
 
 ### 8.1 Themes (structural, unlockable)
 
@@ -496,13 +501,35 @@ export interface ThemeDef {
 Name color (from palette, contrast-checked), profile showcase layouts (pick which
 shelves appear and in what order), stamp display case, and guild role colors.
 
-### 8.5 Data needed (future — **not part of this planning phase**)
+### 8.5 Paid cosmetics guardrails
+
+Decided 2026-11-29: cosmetics are earned plus optional paid. To keep that from becoming
+pay-to-flex:
+
+1. **Cosmetic only.** Paid items never affect rankings, feed placement, review
+   visibility, guild permissions, limits or any feature.
+2. **Earned items stay earned.** No item in the earned catalog is ever moved behind a
+   price, and every theme *category* (structural, banner, frame) has free earnable
+   options.
+3. **No randomness.** No loot boxes, gacha or mystery packs. Every item has a fixed
+   price and you see exactly what you get.
+4. **Status isn't for sale.** Achievement stamps, milestone frames and the Founder frame
+   cannot be bought. A frame that says "completed 100 anime" means the user did.
+5. **Same quality bar.** Paid themes pass the same contrast validation, profile scoping
+   and viewer-override rules as earned ones (§8 guardrails 1–3).
+6. **Transparent labelling.** The cosmetics shelf shows *how* an item is obtained:
+   earn path, event, or price. Paid items carry a small "Supporter" mark in that shelf
+   only, not on the profile itself.
+
+### 8.6 Data needed (future — **not part of this planning phase**)
 
 No schema changes are made now. When implementation starts, cosmetics will need roughly:
 a static catalog in code (`ThemeDef`, `FrameDef`, `BannerDef`), a `user_unlocks` table
 (user, cosmetic id, unlocked_at, source), and `profiles.equipped` (jsonb: theme, palette,
 banner, frame, focal point). Unlock rules should be evaluated server-side from existing
-activity data.
+activity data. Purchased items use the same `user_unlocks` table with
+`source = 'purchase'`, written only by a server-side payment webhook, never by the
+client.
 
 ---
 
@@ -554,4 +581,6 @@ migrated.
 
 ### Changelog
 
+- **v0.2 (2026-11-29):** decisions recorded: dark ink on-accent text (§3.3); earned plus
+  optional paid cosmetics, with paid guardrails (§8, §8.5).
 - **v0.1 (2026-11-29):** initial proposal based on a frontend audit of `main` @ `1f5a6ff`.
