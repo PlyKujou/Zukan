@@ -4,13 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight, Check, Clapperboard, Drama, Gauge, Map as MapIcon, PenLine, Star, Target, Trophy, Tv,
-} from "lucide-react";
+import { ArrowRight, Star, Trophy } from "lucide-react";
 import { FavoriteAnimeSlots } from "@/components/FavoriteAnimeSlots";
 import { FollowButton } from "@/components/FollowButton";
 import { QuickStatusButton } from "@/components/QuickStatusButton";
 import { IncrementEpisodeButton } from "@/components/IncrementEpisodeButton";
+import { AchievementsPanel } from "@/components/AchievementsPanel";
+import { computeAchievements } from "@/lib/achievements";
 
 type ListStatus = "watching" | "completed" | "plan_to_watch" | "on_hold" | "dropped";
 
@@ -24,43 +24,17 @@ const STATUS_LABELS: Record<ListStatus, string> = {
 
 const STATUS_ORDER: ListStatus[] = ["watching", "completed", "plan_to_watch", "on_hold", "dropped"];
 
-interface Achievement {
-  id: string;
-  icon: React.ElementType;
-  label: string;
-  desc: string;
-  earned: boolean;
-}
-
-function computeAchievements(data: {
-  totalEntries: number;
-  completed: number;
-  reviewCount: number;
-  recCount: number;
-  avgRating: number | null;
-  statusCount: number;
-  genreCount: number;
-}): Achievement[] {
-  const { totalEntries, completed, reviewCount, recCount, avgRating, statusCount, genreCount } = data;
-  return [
-    { id: "first",       icon: Tv,           label: "First Watch",    desc: "Added your first anime.",              earned: totalEntries >= 1 },
-    { id: "binge10",     icon: Clapperboard, label: "Binge Watcher",  desc: "Completed 10 anime.",                  earned: completed >= 10 },
-    { id: "century",     icon: Gauge,        label: "Centurion",      desc: "Completed 100 anime.",                 earned: completed >= 100 },
-    { id: "critic",      icon: PenLine,      label: "Critic",         desc: "Wrote your first review.",             earned: reviewCount >= 1 },
-    { id: "topcritic",   icon: Trophy,       label: "Top Critic",     desc: "Wrote 10 or more reviews.",            earned: reviewCount >= 10 },
-    { id: "recommender", icon: Target,       label: "Recommender",    desc: "Wrote your first recommendation.",     earned: recCount >= 1 },
-    { id: "variety",     icon: Drama,        label: "Variety Pack",   desc: "Used 4 or more list statuses.",        earned: statusCount >= 4 },
-    { id: "picky",       icon: Star,         label: "High Standards", desc: "Average rating of 8 or above.",        earned: (avgRating ?? 0) >= 8 },
-    { id: "explorer",    icon: MapIcon,      label: "Genre Explorer", desc: "Selected 5 or more favourite genres.", earned: genreCount >= 5 },
-  ];
-}
+type ProfileTab = "overview" | "achievements";
 
 interface Props {
   params: Promise<{ username: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }
 
-export default async function PublicProfilePage({ params }: Props) {
+export default async function PublicProfilePage({ params, searchParams }: Props) {
   const { username: rawUsername } = await params;
+  const { tab: rawTab } = await searchParams;
+  const tab: ProfileTab = rawTab === "achievements" ? "achievements" : "overview";
   const username = decodeURIComponent(rawUsername);
   const supabase = await createClient();
 
@@ -86,15 +60,16 @@ export default async function PublicProfilePage({ params }: Props) {
   if (profileError) throw new Error(profileError.message);
   if (!profile) notFound();
 
-  // favorite_anime is a newer column — fetch separately so a missing column doesn't 404 the page
-  const { data: profileExtended } = await supabase
-    .from("profiles")
-    .select("favorite_anime")
-    .eq("id", profile.id)
-    .maybeSingle();
+  // Newer columns are fetched separately so a missing column (migration not yet run)
+  // degrades gracefully instead of 404ing the page or taking the other column down with it.
+  const [{ data: profileFavorites }, { data: profileBanner }] = await Promise.all([
+    supabase.from("profiles").select("favorite_anime").eq("id", profile.id).maybeSingle(),
+    supabase.from("profiles").select("banner_url").eq("id", profile.id).maybeSingle(),
+  ]);
 
   const isOwner = currentUser?.id === profile.id;
-  const favoriteAnime = ((profileExtended?.favorite_anime ?? []) as { mal_id: number; title: string; image_url: string }[]);
+  const favoriteAnime = ((profileFavorites?.favorite_anime ?? []) as { mal_id: number; title: string; image_url: string }[]);
+  const bannerUrl = (profileBanner?.banner_url as string | null | undefined) ?? null;
 
   const [
     { data: entries },
@@ -103,6 +78,8 @@ export default async function PublicProfilePage({ params }: Props) {
     { count: followerCount },
     { count: followingCount },
     { data: followRow },
+    { count: reviewCount },
+    { count: recCount },
   ] = await Promise.all([
     supabase.from("list_entries").select("*").eq("user_id", profile.id).eq("media_type", "anime").order("updated_at", { ascending: false }),
     supabase.from("reviews").select("id, mal_id, anime_title, rating, body, created_at").eq("user_id", profile.id).eq("media_type", "anime").order("created_at", { ascending: false }).limit(5),
@@ -112,6 +89,9 @@ export default async function PublicProfilePage({ params }: Props) {
     currentUser && !isOwner
       ? supabase.from("follows").select("follower_id").eq("follower_id", currentUser.id).eq("following_id", profile.id).maybeSingle()
       : Promise.resolve({ data: null }),
+    // Full counts for achievements — the lists above are capped at 5 for display
+    supabase.from("reviews").select("id", { count: "exact", head: true }).eq("user_id", profile.id),
+    supabase.from("recommendations").select("id", { count: "exact", head: true }).eq("user_id", profile.id),
   ]);
 
   const isFollowing = !!followRow;
@@ -139,81 +119,163 @@ export default async function PublicProfilePage({ params }: Props) {
   const achievements = computeAchievements({
     totalEntries: total,
     completed: completedCount,
-    reviewCount: reviews?.length ?? 0,
-    recCount: recs?.length ?? 0,
+    reviewCount: reviewCount ?? 0,
+    recCount: recCount ?? 0,
     avgRating,
+    ratedCount: rated.length,
     statusCount: usedStatuses,
     genreCount: (profile.favorite_genres ?? []).length,
   });
 
-  const earnedCount = achievements.filter((a) => a.earned).length;
+  const earnedAchievements = achievements.filter((a) => a.earned);
+  const profileHref = `/profile/${encodeURIComponent(profile.username)}`;
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
 
-      {/* ── Full-width header ── */}
-      <div className="card p-6 mb-8 flex flex-col sm:flex-row items-start sm:items-center gap-6 relative overflow-hidden">
-        <div
-          className="absolute top-0 left-0 right-0 pointer-events-none"
-          style={{ height: 1, background: "linear-gradient(90deg, transparent, var(--accent-dim-border), transparent)" }}
-        />
-        <div
-          className="w-20 h-20 rounded-full overflow-hidden shrink-0"
-          style={{ backgroundColor: "var(--surface-2)", border: "2px solid var(--accent-dim-border)" }}
-        >
-          {profile.avatar_url ? (
-            <Image src={profile.avatar_url} alt={profile.username} width={80} height={80} className="object-cover w-full h-full" />
+      {/* ── Header: banner + identity ── */}
+      <div className="card mb-6 relative overflow-hidden" style={{ padding: 0 }}>
+        <div className="relative h-36 sm:h-48 w-full" style={{ backgroundColor: "var(--surface-2)" }}>
+          {bannerUrl ? (
+            <Image src={bannerUrl} alt="" fill priority className="object-cover" sizes="(max-width: 1152px) 100vw, 1152px" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-2xl font-bold" style={{ color: "var(--text-muted)" }}>
-              {profile.username[0]?.toUpperCase()}
-            </div>
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(120% 140% at 0% 0%, var(--accent-dim-border), transparent 60%), radial-gradient(100% 120% at 100% 100%, var(--accent-dim), transparent 60%), var(--surface-2)",
+              }}
+            />
           )}
+          {/* Fade into the card so text below stays legible on bright banners */}
+          <div className="absolute inset-x-0 bottom-0 h-16 pointer-events-none" style={{ background: "linear-gradient(to bottom, transparent, var(--surface))" }} />
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-3xl font-bold">{profile.display_name || profile.username}</h1>
-            {isOwner && (
-              <Link href="/profile/edit" className="btn btn-ghost text-xs px-3 py-1">
-                Edit profile
-              </Link>
+
+        <div className="px-6 pb-6 flex flex-col sm:flex-row items-start gap-5 -mt-10 sm:-mt-12 relative">
+          <div
+            className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden shrink-0"
+            style={{ backgroundColor: "var(--surface-2)", border: "4px solid var(--surface)", boxShadow: "0 0 0 1px var(--accent-dim-border)" }}
+          >
+            {profile.avatar_url ? (
+              <Image src={profile.avatar_url} alt={profile.username} width={96} height={96} className="object-cover w-full h-full" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-2xl font-bold" style={{ color: "var(--text-muted)" }}>
+                {profile.username[0]?.toUpperCase()}
+              </div>
             )}
-            <Link href={`/profile/${profile.username}/watchlist`} className="btn btn-ghost text-xs px-3 py-1">
-              Watchlist
-              <ArrowRight size={11} strokeWidth={2.5} />
-            </Link>
           </div>
-          <p className="text-sm mb-1 font-mono-nums" style={{ color: "var(--text-muted)" }}>@{profile.username}</p>
-          {profile.bio && <p className="text-sm mb-3 max-w-lg">{profile.bio}</p>}
-          {(profile.favorite_genres ?? []).length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-3">
-              {(profile.favorite_genres as string[]).map((g) => (
-                <span key={g} className="text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-semibold" style={{ backgroundColor: "var(--accent-dim)", color: "var(--accent)", border: "1px solid var(--accent-dim-border)" }}>
-                  {g}
-                </span>
-              ))}
+          <div className="flex-1 min-w-0 sm:pt-14">
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-3xl font-bold break-words">{profile.display_name || profile.username}</h1>
+              {isOwner && (
+                <Link href="/profile/edit" className="btn btn-ghost text-xs px-3 py-1">
+                  Edit profile
+                </Link>
+              )}
+              <Link href={`${profileHref}/watchlist`} className="btn btn-ghost text-xs px-3 py-1">
+                Watchlist
+                <ArrowRight size={11} strokeWidth={2.5} />
+              </Link>
             </div>
-          )}
-          <div className="flex flex-wrap gap-5 text-sm font-mono-nums" style={{ color: "var(--text-muted)" }}>
-            <span><strong style={{ color: "var(--text)" }}>{total}</strong> entries</span>
-            <span><strong style={{ color: "var(--text)" }}>{completedCount}</strong> completed</span>
-            <span>avg <strong style={{ color: "var(--text)" }}>{avgRatingDisplay}</strong></span>
-            <span><strong style={{ color: "var(--text)" }}>{followerCount ?? 0}</strong> followers</span>
-            <span><strong style={{ color: "var(--text)" }}>{followingCount ?? 0}</strong> following</span>
+            <p className="text-sm mb-1 font-mono-nums" style={{ color: "var(--text-muted)" }}>@{profile.username}</p>
+            {profile.bio && <p className="text-sm mb-3 max-w-lg whitespace-pre-line">{profile.bio}</p>}
+            {(profile.favorite_genres ?? []).length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                {(profile.favorite_genres as string[]).map((g) => (
+                  <span key={g} className="text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-semibold" style={{ backgroundColor: "var(--accent-dim)", color: "var(--accent)", border: "1px solid var(--accent-dim-border)" }}>
+                    {g}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-mono-nums" style={{ color: "var(--text-muted)" }}>
+              <span><strong style={{ color: "var(--text)" }}>{total}</strong> entries</span>
+              <span><strong style={{ color: "var(--text)" }}>{completedCount}</strong> completed</span>
+              <span>avg <strong style={{ color: "var(--text)" }}>{avgRatingDisplay}</strong></span>
+              <span><strong style={{ color: "var(--text)" }}>{followerCount ?? 0}</strong> followers</span>
+              <span><strong style={{ color: "var(--text)" }}>{followingCount ?? 0}</strong> following</span>
+            </div>
+            {!isOwner && (
+              <div className="mt-3">
+                <FollowButton targetUserId={profile.id} isFollowing={isFollowing} currentUserId={currentUser?.id ?? null} />
+              </div>
+            )}
+            <FavoriteAnimeSlots favorites={favoriteAnime} isOwner={isOwner} profileId={profile.id} />
           </div>
-          {!isOwner && (
-            <div className="mt-3">
-              <FollowButton targetUserId={profile.id} isFollowing={isFollowing} currentUserId={currentUser?.id ?? null} />
-            </div>
-          )}
-          <FavoriteAnimeSlots favorites={favoriteAnime} isOwner={isOwner} profileId={profile.id} />
         </div>
       </div>
 
-      {/* ── Two-column body ── */}
+      {/* ── Tabs ── */}
+      <nav className="flex gap-1 mb-8 p-1 rounded-xl w-fit" style={{ backgroundColor: "var(--surface)", border: "1px solid var(--border)" }} aria-label="Profile sections">
+        {([
+          { key: "overview", label: "Overview", href: profileHref },
+          { key: "achievements", label: `Achievements ${earnedAchievements.length}/${achievements.length}`, href: `${profileHref}?tab=achievements` },
+        ] as const).map(({ key, label, href }) => (
+          <Link
+            key={key}
+            href={href}
+            scroll={false}
+            aria-current={tab === key ? "page" : undefined}
+            className="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors"
+            style={tab === key
+              ? { backgroundColor: "var(--accent)", color: "#fff" }
+              : { color: "var(--text-muted)" }}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "achievements" ? (
+        <AchievementsPanel achievements={achievements} isOwner={isOwner} />
+      ) : (
+      /* ── Two-column body ── */
       <div className="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-8">
 
         {/* ── LEFT ── */}
         <div className="space-y-8">
+
+          {/* Achievements preview */}
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="eyebrow">
+                Achievements
+                <span className="ml-2 font-mono-nums" style={{ letterSpacing: 0 }}>
+                  {earnedAchievements.length}/{achievements.length}
+                </span>
+              </h2>
+              <Link href={`${profileHref}?tab=achievements`} scroll={false} className="text-xs flex items-center gap-1 hover:underline" style={{ color: "var(--accent)" }}>
+                View all <ArrowRight size={11} strokeWidth={2.5} />
+              </Link>
+            </div>
+            {earnedAchievements.length === 0 ? (
+              <p className="text-sm" style={{ color: "var(--text-muted)" }}>No achievements unlocked yet.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {earnedAchievements.map((a) => (
+                  <span
+                    key={a.id}
+                    title={`${a.label}: ${a.desc}`}
+                    className="w-10 h-10 rounded-lg flex items-center justify-center"
+                    style={{ backgroundColor: "var(--accent-dim)", color: "var(--accent)", border: "1px solid var(--accent-dim-border)" }}
+                  >
+                    <a.icon size={17} strokeWidth={2} aria-label={a.label} />
+                  </span>
+                ))}
+                {earnedAchievements.length < achievements.length && (
+                  <Link
+                    href={`${profileHref}?tab=achievements`}
+                    scroll={false}
+                    title="See locked achievements"
+                    className="w-10 h-10 rounded-lg flex items-center justify-center"
+                    style={{ backgroundColor: "var(--surface)", color: "var(--text-muted)", border: "1px dashed var(--border)" }}
+                  >
+                    <Trophy size={15} strokeWidth={2} />
+                  </Link>
+                )}
+              </div>
+            )}
+          </section>
 
           {/* Favourited Anime */}
           <section>
@@ -296,43 +358,6 @@ export default async function PublicProfilePage({ params }: Props) {
             )}
           </section>
 
-          {/* Achievements */}
-          <section>
-            <h2 className="eyebrow mb-4">
-              Achievements
-              <span className="ml-2 font-mono-nums" style={{ letterSpacing: 0 }}>
-                {earnedCount}/{achievements.length}
-              </span>
-            </h2>
-            <div className="grid grid-cols-1 gap-2">
-              {achievements.map((a) => (
-                <div
-                  key={a.id}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-opacity"
-                  style={{
-                    backgroundColor: "var(--surface)",
-                    border: `1px solid ${a.earned ? "var(--accent-dim-border)" : "var(--border)"}`,
-                    opacity: a.earned ? 1 : 0.4,
-                  }}
-                >
-                  <span
-                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: a.earned ? "var(--accent-dim)" : "var(--surface-2)", color: a.earned ? "var(--accent)" : "var(--text-muted)" }}
-                  >
-                    <a.icon size={15} strokeWidth={2} />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">{a.label}</p>
-                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>{a.desc}</p>
-                  </div>
-                  {a.earned && (
-                    <Check size={13} strokeWidth={3} className="ml-auto shrink-0" style={{ color: "var(--accent)" }} />
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-
         </div>
 
         {/* ── RIGHT: Anime lists ── */}
@@ -397,6 +422,7 @@ export default async function PublicProfilePage({ params }: Props) {
         </div>
 
       </div>
+      )}
     </div>
   );
 }

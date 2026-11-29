@@ -78,10 +78,13 @@ export function FavoriteAnimeSlots({ favorites, isOwner, profileId }: Props) {
     e.title.toLowerCase().includes(search.toLowerCase())
   );
 
+  // Visitors only see filled slots — empty "add" placeholders are just noise to them
+  if (!isOwner && slots.every((s) => !s)) return null;
+
   return (
     <>
       <div className="flex gap-4 mt-6">
-        {slots.map((slot, idx) => (
+        {slots.map((slot, idx) => (!isOwner && !slot) ? null : (
           <div key={idx} className="flex flex-col items-center gap-1.5" style={{ width: 80 }}>
             {slot ? (
               <Link href={`/anime/${slot.mal_id}`} className="group relative block w-full">
