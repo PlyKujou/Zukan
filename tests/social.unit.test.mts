@@ -84,3 +84,19 @@ test("diversify caps consecutive authors", () => {
     assert.ok(!(out[i].c.authorId === out[i - 1].c.authorId && out[i].c.authorId === out[i - 2].c.authorId) || out.slice(i).every((s) => s.c.authorId === "f1"), `no 3-in-a-row at ${i}`);
   }
 });
+
+import { keyBetween } from "../src/lib/social/fractional.ts";
+
+test("fractional keys stay ordered under repeated inserts", () => {
+  // append 200, prepend 50, and insert between neighbours 200 times
+  const keys: string[] = [keyBetween(null, null)];
+  for (let i = 0; i < 200; i++) keys.push(keyBetween(keys[keys.length - 1], null));
+  for (let i = 0; i < 50; i++) keys.unshift(keyBetween(null, keys[0]));
+  for (let i = 0; i < 200; i++) {
+    const j = (i * 7) % (keys.length - 1);
+    keys.splice(j + 1, 0, keyBetween(keys[j], keys[j + 1]));
+  }
+  for (let i = 1; i < keys.length; i++) assert.ok(keys[i - 1] < keys[i], `order at ${i}: ${keys[i - 1]} < ${keys[i]}`);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(Math.max(...keys.map((k) => k.length)) < 40, "keys stay short");
+});

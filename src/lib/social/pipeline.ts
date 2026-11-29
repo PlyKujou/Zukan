@@ -36,7 +36,7 @@ export async function getViewer(): Promise<{ id: string | null; db: SupabaseClie
   return { id: data.user?.id ?? null, db };
 }
 
-export async function requireActor(opts: { needsAge?: boolean } = { needsAge: true }): Promise<Actor> {
+export async function requireActor(opts: { needsAge?: boolean; allowSuspended?: boolean } = { needsAge: true }): Promise<Actor> {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) throw unauthorized();
@@ -49,7 +49,7 @@ export async function requireActor(opts: { needsAge?: boolean } = { needsAge: tr
     admin.from("moderators").select("user_id").eq("user_id", user.id).maybeSingle(),
   ]);
   if (!profile) throw unauthorized();
-  if (profile.account_state === "suspended" || profile.account_state === "deleted") {
+  if (!opts.allowSuspended && (profile.account_state === "suspended" || profile.account_state === "deleted")) {
     throw forbidden("Your account is suspended. Check your notifications for details and how to appeal.");
   }
   if (opts.needsAge !== false && !priv) {

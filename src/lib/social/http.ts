@@ -66,3 +66,13 @@ export function must<T>(res: { data: T; error: { message: string } | null }, ctx
   }
   return res.data;
 }
+
+/** Like `must`, for `.single()` writes: also throws if no row came back. */
+export function mustRow<R extends { data: unknown; error: { message: string } | null }>(res: R, ctx: string): NonNullable<R["data"]> {
+  const data = must(res, ctx);
+  if (data === null || data === undefined) {
+    console.error(`[social] ${ctx}: no row returned`);
+    throw new ApiError(500, "db_error", "Something went wrong. Please try again.");
+  }
+  return data as NonNullable<R["data"]>;
+}
