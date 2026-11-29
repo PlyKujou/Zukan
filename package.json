@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:social": "node --test tests/social.unit.test.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",
