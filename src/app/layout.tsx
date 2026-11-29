@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { Sidebar } from "@/components/Sidebar";
 import { MotionProvider } from "@/components/MotionProvider";
+import { AgeGate } from "@/components/social/AgeGate";
 
 export const metadata: Metadata = {
   title: "Zukan — Track Your Anime",
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="lg:pl-[228px] pt-14 lg:pt-0 min-h-screen relative">
             {children}
           </main>
+          <AgeGate />
         </MotionProvider>
       </body>
     </html>

@@ -1,5 +1,10 @@
 // Applies Zukan's schema + migrations to an in-memory Postgres (PGlite) with
 // Supabase auth/storage stubs, then runs RLS/behavior assertions.
+//
+// PGlite isn't a project dependency; run from any scratch dir:
+//   mkdir /tmp/pgt && cd /tmp/pgt && npm i @electric-sql/pglite@0.2.17
+//   cp <repo>/supabase/tests/rls.test.mjs . && node rls.test.mjs <repo>
+// Add a case here whenever a policy or security-definer function changes.
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { readFileSync } from "node:fs";

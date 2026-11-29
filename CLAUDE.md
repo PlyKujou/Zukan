@@ -73,7 +73,7 @@ supabase-schema.sql        # DB schema — run in Supabase SQL editor
 ## Setup
 
 1. Create a Supabase project at supabase.com
-2. Run `supabase-schema.sql` in the SQL editor
+2. Run `supabase-schema.sql` in the SQL editor, then every file in `supabase/migrations/` in numeric order (all are idempotent)
 3. Copy `.env.local.example` to `.env.local` and fill in your project URL and anon key
 4. `npm run dev`
 

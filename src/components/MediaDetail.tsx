@@ -4,6 +4,7 @@ import { Star } from "lucide-react";
 import { AddToListButton } from "@/components/AddToListButton";
 import { ReviewSection } from "@/components/ReviewSection";
 import { CommentSection } from "@/components/CommentSection";
+import { MediaDiscussion } from "@/components/social/MediaDiscussion";
 import { createPublicClient } from "@/lib/supabase/public";
 import { notFound } from "next/navigation";
 
@@ -124,6 +125,9 @@ export async function MediaDetail({ id, mediaType }: Props) {
       </div>
 
       <ReviewSection malId={media.mal_id} animeTitle={title} mediaType={mediaType} />
+      <MediaDiscussion
+        media={{ mediaType, malId: media.mal_id, title, imageUrl: media.images.jpg.image_url }}
+      />
       <CommentSection malId={media.mal_id} mediaType={mediaType} />
     </div>
   );

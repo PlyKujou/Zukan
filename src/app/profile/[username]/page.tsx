@@ -8,7 +8,9 @@ import {
   ArrowRight, Check, Clapperboard, Drama, Gauge, Map as MapIcon, PenLine, Star, Target, Trophy, Tv,
 } from "lucide-react";
 import { FavoriteAnimeSlots } from "@/components/FavoriteAnimeSlots";
-import { FollowButton } from "@/components/FollowButton";
+import { CompatChip, FollowControl, ProfileSafetyMenu } from "@/components/social/ProfileSocial";
+import { FeedView } from "@/components/social/FeedView";
+import { Lock } from "lucide-react";
 import { QuickStatusButton } from "@/components/QuickStatusButton";
 import { IncrementEpisodeButton } from "@/components/IncrementEpisodeButton";
 
@@ -68,7 +70,7 @@ export default async function PublicProfilePage({ params }: Props) {
 
   let { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("id, username, display_name, bio, avatar_url, favorite_genres")
+    .select("id, username, display_name, bio, avatar_url, favorite_genres, profile_visibility")
     .eq("username", username)
     .maybeSingle();
 
@@ -76,7 +78,7 @@ export default async function PublicProfilePage({ params }: Props) {
   if (!profile && !profileError) {
     const retry = await supabase
       .from("profiles")
-      .select("id, username, display_name, bio, avatar_url, favorite_genres")
+      .select("id, username, display_name, bio, avatar_url, favorite_genres, profile_visibility")
       .eq("username", username)
       .maybeSingle();
     profile = retry.data;
@@ -94,6 +96,34 @@ export default async function PublicProfilePage({ params }: Props) {
     .maybeSingle();
 
   const isOwner = currentUser?.id === profile.id;
+
+  // Follow state (requests for private / approval-required accounts)
+  const { data: myFollow } = currentUser && !isOwner
+    ? await supabase.from("follows").select("status").eq("follower_id", currentUser.id).eq("following_id", profile.id).maybeSingle()
+    : { data: null };
+  const followStatus = (myFollow?.status ?? "none") as "none" | "pending" | "accepted";
+  const canViewProfile = isOwner || profile.profile_visibility === "public" || followStatus === "accepted";
+
+  if (!canViewProfile) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16">
+        <div className="card p-8 flex flex-col items-center text-center gap-3">
+          <div className="w-20 h-20 rounded-full overflow-hidden" style={{ backgroundColor: "var(--surface-2)", border: "2px solid var(--border)" }}>
+            {profile.avatar_url
+              ? <Image src={profile.avatar_url} alt={profile.username} width={80} height={80} className="object-cover w-full h-full" />
+              : <div className="w-full h-full flex items-center justify-center text-2xl font-bold" style={{ color: "var(--text-muted)" }}>{profile.username[0]?.toUpperCase()}</div>}
+          </div>
+          <h1 className="text-2xl font-bold">{profile.display_name || profile.username}</h1>
+          <p className="text-sm font-mono-nums" style={{ color: "var(--text-muted)" }}>@{profile.username}</p>
+          <p className="flex items-center gap-1.5 text-sm" style={{ color: "var(--text-muted)" }}><Lock size={14} /> This account is private. Follow to see their lists and posts.</p>
+          <div className="flex items-center gap-2">
+            <FollowControl targetUserId={profile.id} initial={followStatus} viewerId={currentUser?.id ?? null} />
+            <ProfileSafetyMenu userId={profile.id} username={profile.username} viewerId={currentUser?.id ?? null} />
+          </div>
+        </div>
+      </div>
+    );
+  }
   const favoriteAnime = ((profileExtended?.favorite_anime ?? []) as { mal_id: number; title: string; image_url: string }[]);
 
   const [
@@ -102,19 +132,13 @@ export default async function PublicProfilePage({ params }: Props) {
     { data: recs },
     { count: followerCount },
     { count: followingCount },
-    { data: followRow },
   ] = await Promise.all([
     supabase.from("list_entries").select("*").eq("user_id", profile.id).eq("media_type", "anime").order("updated_at", { ascending: false }),
     supabase.from("reviews").select("id, mal_id, anime_title, rating, body, created_at").eq("user_id", profile.id).eq("media_type", "anime").order("created_at", { ascending: false }).limit(5),
     supabase.from("recommendations").select("id, source_mal_id, source_title, source_image_url, target_mal_id, target_title, target_image_url, body, created_at").eq("user_id", profile.id).order("created_at", { ascending: false }).limit(5),
-    supabase.from("follows").select("*", { count: "exact", head: true }).eq("following_id", profile.id),
-    supabase.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", profile.id),
-    currentUser && !isOwner
-      ? supabase.from("follows").select("follower_id").eq("follower_id", currentUser.id).eq("following_id", profile.id).maybeSingle()
-      : Promise.resolve({ data: null }),
+    supabase.from("follows").select("*", { count: "exact", head: true }).eq("following_id", profile.id).eq("status", "accepted"),
+    supabase.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", profile.id).eq("status", "accepted"),
   ]);
-
-  const isFollowing = !!followRow;
 
   const allEntries = entries ?? [];
   const total = allEntries.length;
@@ -181,6 +205,7 @@ export default async function PublicProfilePage({ params }: Props) {
               Watchlist
               <ArrowRight size={11} strokeWidth={2.5} />
             </Link>
+            {!isOwner && currentUser && <CompatChip userId={profile.id} />}
           </div>
           <p className="text-sm mb-1 font-mono-nums" style={{ color: "var(--text-muted)" }}>@{profile.username}</p>
           {profile.bio && <p className="text-sm mb-3 max-w-lg">{profile.bio}</p>}
@@ -201,8 +226,9 @@ export default async function PublicProfilePage({ params }: Props) {
             <span><strong style={{ color: "var(--text)" }}>{followingCount ?? 0}</strong> following</span>
           </div>
           {!isOwner && (
-            <div className="mt-3">
-              <FollowButton targetUserId={profile.id} isFollowing={isFollowing} currentUserId={currentUser?.id ?? null} />
+            <div className="mt-3 flex items-center gap-2">
+              <FollowControl targetUserId={profile.id} initial={followStatus} viewerId={currentUser?.id ?? null} />
+              <ProfileSafetyMenu userId={profile.id} username={profile.username} viewerId={currentUser?.id ?? null} />
             </div>
           )}
           <FavoriteAnimeSlots favorites={favoriteAnime} isOwner={isOwner} profileId={profile.id} />
@@ -331,6 +357,18 @@ export default async function PublicProfilePage({ params }: Props) {
                 </div>
               ))}
             </div>
+          </section>
+
+          {/* Posts */}
+          <section>
+            <h2 className="eyebrow mb-4">Posts</h2>
+            <FeedView
+              viewerId={currentUser?.id ?? null}
+              scope={`tab=author&username=${encodeURIComponent(profile.username)}`}
+              showTabs={false}
+              composer={false}
+              emptyText={isOwner ? "You haven't posted yet." : "No posts yet."}
+            />
           </section>
 
         </div>

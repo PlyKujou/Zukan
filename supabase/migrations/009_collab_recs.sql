@@ -165,3 +165,9 @@ end; $$;
 drop trigger if exists rec_votes_count_trg on public.rec_votes;
 create trigger rec_votes_count_trg after insert or update or delete on public.rec_votes
   for each row execute procedure public.rec_votes_count();
+
+-- Live updates on the collaborative list page (ignored if the publication doesn't exist).
+do $$ begin
+  alter publication supabase_realtime add table public.collab_list_events;
+exception when others then null;
+end $$;

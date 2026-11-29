@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
+import { UnseenBadge } from "@/components/social/UnseenBadge";
 import {
   Home,
   Search,
@@ -17,6 +18,9 @@ import {
   Shield,
   BarChart2,
   Rss,
+  Bell,
+  Bookmark,
+  Users,
   LogOut,
   Menu,
   X,
@@ -45,12 +49,20 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    label: "Community",
+    items: [
+      { href: "/feed",          label: "Feed",          icon: Rss },
+      { href: "/notifications", label: "Notifications", icon: Bell,     authRequired: true },
+      { href: "/bookmarks",     label: "Saved",         icon: Bookmark, authRequired: true },
+      { href: "/lists/collab",  label: "Shared lists",  icon: Users,    authRequired: true },
+    ],
+  },
+  {
     label: "Library",
     items: [
       { href: "/dashboard",       label: "My Lists", icon: Library,   authRequired: true },
       { href: "/recommendations", label: "Recs",     icon: Sparkles,  authRequired: true },
       { href: "/discover",        label: "Match",    icon: Zap,       authRequired: true },
-      { href: "/activity",        label: "Activity", icon: Rss,       authRequired: true },
       { href: "/stats",           label: "Stats",    icon: BarChart2, authRequired: true },
     ],
   },
@@ -121,6 +133,7 @@ function NavLink({
       )}
       <Icon size={17} strokeWidth={active ? 2.5 : 2} className="relative shrink-0" />
       <span className="relative">{item.label}</span>
+      {item.href === "/notifications" && <UnseenBadge />}
     </Link>
   );
 }

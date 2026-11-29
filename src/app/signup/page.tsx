@@ -30,6 +30,7 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -40,16 +41,29 @@ export default function SignupPage() {
 
   async function submitAccount(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+    // Age gate (COPPA): under-13s can't sign up. The DB trigger enforces this
+    // too; checking here gives a clear message instead of a generic error.
+    const dob = new Date(`${birthDate}T00:00:00`);
+    const now = new Date();
+    const age = now.getFullYear() - dob.getFullYear() - (now < new Date(now.getFullYear(), dob.getMonth(), dob.getDate()) ? 1 : 0);
+    if (!birthDate || Number.isNaN(age) || age > 120) {
+      setError("Enter a valid date of birth.");
+      return;
+    }
+    if (age < 13) {
+      setError("Sorry — you need to be at least 13 to use Zukan.");
+      return;
+    }
+    setLoading(true);
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { username } },
+        options: { data: { username, birth_date: birthDate } },
       });
       if (error) {
-        setError(error.message);
+        setError(error.message.toLowerCase().includes("database error") ? "We couldn't create your account. Check your details and try again." : error.message);
         setLoading(false);
       } else if (!data.session) {
         setError("Check your email to confirm your account before logging in.");
@@ -247,6 +261,20 @@ export default function SignupPage() {
               className="w-full px-3.5 py-2 text-sm"
               style={{ backgroundColor: "var(--surface-2)" }}
             />
+          </div>
+          <div>
+            <label className="eyebrow block mb-1.5" htmlFor="signup-dob">Date of birth</label>
+            <input
+              id="signup-dob"
+              type="date"
+              required
+              value={birthDate}
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={(e) => setBirthDate(e.target.value)}
+              className="w-full px-3.5 py-2 text-sm"
+              style={{ backgroundColor: "var(--surface-2)" }}
+            />
+            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Used for safety features. Never shown on your profile.</p>
           </div>
           {error && <p className="text-sm" style={{ color: "var(--destructive)" }}>{error}</p>}
           <button type="submit" disabled={loading} className="btn btn-primary w-full">
