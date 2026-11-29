@@ -20,19 +20,25 @@ export default function LoginPage() {
     setError(null);
 
     try {
-    let email = identifier.trim();
+    const email = identifier.trim();
 
-    // If it's a username (no @), resolve it to an email via RPC
+    // Usernames are resolved and signed in server-side so the account's email
+    // is never exposed to the browser.
     if (!email.includes("@")) {
-      const { data, error: rpcError } = await supabase.rpc("get_email_by_username", {
-        p_username: email,
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: email, password }),
       });
-      if (rpcError || !data) {
-        setError("No account found with that username.");
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        setError(body?.error ?? "Login failed — please try again.");
         setLoading(false);
         return;
       }
-      email = data as string;
+      router.refresh();
+      router.push("/dashboard");
+      return;
     }
 
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
