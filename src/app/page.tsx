@@ -10,6 +10,7 @@ import {
   ListChecks,
   RefreshCw,
   Shield,
+  Shuffle,
   Sparkles,
   Star,
   UserCircle2,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { getTopAnime, getSeasonNow, getAnimeByGenre } from "@/lib/media";
 import type { JikanAnime } from "@/lib/media";
+import { getSuggestions } from "@/lib/media/discovery";
 import { createClient } from "@/lib/supabase/server";
 import { getZukanRatings } from "@/lib/supabase/ratings";
 
@@ -150,9 +152,12 @@ async function PersonalisedHome({ userId }: { userId: string }) {
     ? await getAnimeByGenre(forYouGenre, 14).catch(() => [])
     : [];
 
-  const airing = await getSeasonNow(14).catch(() => []);
+  const [airing, suggestions] = await Promise.all([
+    getSeasonNow(14).catch(() => []),
+    getSuggestions(supabase, "anime", 14),
+  ]);
 
-  const allMalIds = [...forYouAnime, ...airing].map((a) => a.mal_id);
+  const allMalIds = [...forYouAnime, ...airing, ...suggestions.items].map((a) => a.mal_id);
   const zukanRatings = await getZukanRatings(allMalIds);
 
   const recentReviews: Review[] = (rawReviews ?? []) as unknown as Review[];
@@ -237,6 +242,26 @@ async function PersonalisedHome({ userId }: { userId: string }) {
               </Link>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Picked for you — catalog-powered, works even when providers are down */}
+      {suggestions.items.length > 0 && (
+        <section>
+          <div className="flex items-end justify-between mb-5">
+            <div>
+              <p className="eyebrow mb-1">
+                {suggestions.reason === "fans" ? "Fans like you also loved" : "Based on your list"}
+              </p>
+              <h2 className="text-lg font-bold">Picked for You</h2>
+            </div>
+            {/* plain <a>: /random is a redirecting route handler, so no prefetch */}
+            <a href="/random" className="flex items-center gap-1 text-sm font-medium hover:underline shrink-0" style={{ color: "var(--accent)" }}>
+              <Shuffle size={14} strokeWidth={2.5} />
+              Surprise me
+            </a>
+          </div>
+          <ScrollRow items={suggestions.items} ratings={zukanRatings} />
         </section>
       )}
 

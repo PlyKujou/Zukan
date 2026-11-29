@@ -12,7 +12,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const TTL_AIRING = DAY;
 const TTL_DEFAULT = 7 * DAY;
 
-interface MediaRow {
+export interface MediaRow {
   mal_id: number;
   media_type: MediaType;
   title: string;
@@ -34,7 +34,7 @@ interface MediaRow {
   fetched_at: string;
 }
 
-function rowToAnime(r: MediaRow): Anime {
+export function rowToAnime(r: MediaRow): Anime {
   return {
     mal_id: r.mal_id,
     mediaType: r.media_type,
@@ -74,6 +74,23 @@ export async function readByMalId(
     return { anime: rowToAnime(data), stale: isStale(data.fetched_at, data.status) };
   } catch {
     return null;
+  }
+}
+
+/** Several titles at once, returned in the order of `malIds` (missing ones skipped). */
+export async function readManyByMalId(malIds: number[], mediaType: MediaType): Promise<Anime[]> {
+  if (malIds.length === 0) return [];
+  try {
+    const { data, error } = await createPublicClient()
+      .from("media_with_mal")
+      .select("*")
+      .in("mal_id", malIds)
+      .eq("media_type", mediaType);
+    if (error || !data) return [];
+    const byId = new Map((data as MediaRow[]).map((r) => [r.mal_id, rowToAnime(r)]));
+    return malIds.flatMap((id) => byId.get(id) ?? []);
+  } catch {
+    return [];
   }
 }
 
