@@ -166,3 +166,6 @@ alter table reviews add constraint reviews_user_id_mal_id_media_type_key unique 
 
 -- anime_comments predates this file (created ad hoc) — this is safe whether or not it exists yet.
 alter table if exists public.anime_comments add column if not exists media_type text not null default 'anime' check (media_type in ('anime','manga'));
+
+-- Profile banners (see supabase/migrations/002_profile_banner.sql)
+alter table profiles add column if not exists banner_url text;

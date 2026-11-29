@@ -15,7 +15,8 @@ interface Props {
 }
 
 export default async function WatchlistPage({ params, searchParams }: Props) {
-  const { username } = await params;
+  const { username: rawUsername } = await params;
+  const username = decodeURIComponent(rawUsername);
   const { page = "1" } = await searchParams;
   const currentPage = Math.max(1, parseInt(page, 10) || 1);
   const from = (currentPage - 1) * PAGE_SIZE;

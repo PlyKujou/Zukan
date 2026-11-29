@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import { GENRES } from "@/lib/genres";
 import { ImportPanel } from "@/components/ImportPanel";
 import { ExportPanel } from "@/components/ExportPanel";
+import { ImagePlus, Trash2 } from "lucide-react";
 
 type Tab = "profile" | "preferences" | "import" | "export";
 
@@ -16,19 +17,26 @@ interface Profile {
   display_name: string;
   bio: string;
   avatar_url: string | null;
+  /** undefined = the banner_url column doesn't exist yet (migration not run), so don't send it */
+  banner_url?: string | null;
   favorite_genres: string[];
 }
+
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const MAX_BANNER_BYTES = 5 * 1024 * 1024;
 
 export default function EditProfilePage() {
   const supabase = createClient();
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
+  const bannerRef = useRef<HTMLInputElement>(null);
 
   const [tab, setTab] = useState<Tab>("profile");
   const [profile, setProfile] = useState<Profile>({
     username: "", display_name: "", bio: "", avatar_url: null, favorite_genres: [],
   });
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState<"avatar" | "banner" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -42,14 +50,25 @@ export default function EditProfilePage() {
     });
   }, []);
 
-  async function uploadAvatar(file: File) {
+  async function uploadImage(kind: "avatar" | "banner", file: File) {
     if (!userId) return;
-    const ext = file.name.split(".").pop();
-    const path = `${userId}/avatar.${ext}`;
-    const { error } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+    const max = kind === "avatar" ? MAX_AVATAR_BYTES : MAX_BANNER_BYTES;
+    if (file.size > max) {
+      setMessage(`That image is too large — max ${max / 1024 / 1024}MB.`);
+      return;
+    }
+    setUploading(kind);
+    setMessage(null);
+    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    const path = `${userId}/${kind}.${ext}`;
+    const { error } = await supabase.storage.from("avatars").upload(path, file, { upsert: true, contentType: file.type });
+    setUploading(null);
     if (error) { setMessage("Upload failed: " + error.message); return; }
     const { data } = supabase.storage.from("avatars").getPublicUrl(path);
-    setProfile((p) => ({ ...p, avatar_url: data.publicUrl }));
+    // Same path on re-upload, so bust caches or the old image keeps showing
+    const url = `${data.publicUrl}?v=${Date.now()}`;
+    setProfile((p) => ({ ...p, [kind === "avatar" ? "avatar_url" : "banner_url"]: url }));
+    setMessage("Image uploaded. Save changes to apply it.");
   }
 
   async function save(e: React.FormEvent) {
@@ -59,6 +78,14 @@ export default function EditProfilePage() {
     setMessage(null);
     const { error } = await supabase.from("profiles").upsert({ id: userId, ...profile });
     setSaving(false);
+    if (error && error.message.includes("banner_url")) {
+      setMessage("Banners need a database update first — run supabase/migrations/002_profile_banner.sql.");
+      return;
+    }
+    if (error?.code === "23505") {
+      setMessage("That username is already taken.");
+      return;
+    }
     setMessage(error ? error.message : "Saved!");
   }
 
@@ -121,6 +148,48 @@ export default function EditProfilePage() {
       {/* Profile tab */}
       {tab === "profile" && (
         <form onSubmit={save} className="space-y-6">
+          {/* Banner */}
+          <div>
+            <label className="eyebrow block mb-1.5">Banner</label>
+            <div
+              className="relative h-32 rounded-xl overflow-hidden cursor-pointer group"
+              style={{ backgroundColor: "var(--surface-2)", border: "1px solid var(--border)" }}
+              onClick={() => bannerRef.current?.click()}
+            >
+              {profile.banner_url ? (
+                <Image src={profile.banner_url} alt="Profile banner" fill className="object-cover" sizes="512px" />
+              ) : (
+                <div
+                  className="absolute inset-0"
+                  style={{ background: "radial-gradient(120% 140% at 0% 0%, var(--accent-dim-border), transparent 60%), radial-gradient(100% 120% at 100% 100%, var(--accent-dim), transparent 60%)" }}
+                />
+              )}
+              <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity" style={{ backgroundColor: "rgba(8,8,15,0.55)", color: "#fff" }}>
+                <ImagePlus size={16} /> {uploading === "banner" ? "Uploading…" : "Change banner"}
+              </div>
+            </div>
+            <div className="flex items-center justify-between mt-1.5 gap-3">
+              <p className="text-xs" style={{ color: "var(--text-muted)" }}>Wide image, ~1500×500 works best. JPG, PNG or WebP, max 5MB.</p>
+              {profile.banner_url && (
+                <button
+                  type="button"
+                  onClick={() => setProfile((p) => ({ ...p, banner_url: null }))}
+                  className="text-xs flex items-center gap-1 shrink-0 cursor-pointer hover:underline"
+                  style={{ color: "var(--destructive)" }}
+                >
+                  <Trash2 size={12} /> Remove
+                </button>
+              )}
+            </div>
+            <input
+              ref={bannerRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadImage("banner", f); e.target.value = ""; }}
+            />
+          </div>
+
           <div className="flex items-center gap-5">
             <div
               className="w-20 h-20 rounded-full overflow-hidden shrink-0 cursor-pointer"
@@ -139,7 +208,7 @@ export default function EditProfilePage() {
                 onClick={() => fileRef.current?.click()}
                 className="btn btn-ghost text-sm px-3 py-1.5"
               >
-                Change photo
+                {uploading === "avatar" ? "Uploading…" : "Change photo"}
               </button>
               <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>JPG or PNG, max 2MB</p>
             </div>
@@ -148,7 +217,7 @@ export default function EditProfilePage() {
               type="file"
               accept="image/jpeg,image/png"
               className="hidden"
-              onChange={(e) => { if (e.target.files?.[0]) uploadAvatar(e.target.files[0]); }}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadImage("avatar", f); e.target.value = ""; }}
             />
           </div>
 
@@ -179,9 +248,9 @@ export default function EditProfilePage() {
             <p className="text-xs mt-1 text-right font-mono-nums" style={{ color: "var(--text-muted)" }}>{profile.bio.length}/300</p>
           </div>
 
-          {message && <p className="text-sm" style={{ color: message === "Saved!" ? "var(--success)" : "var(--destructive)" }}>{message}</p>}
+          {message && <p className="text-sm" style={{ color: message === "Saved!" || message.startsWith("Image uploaded") ? "var(--success)" : "var(--destructive)" }}>{message}</p>}
 
-          <button type="submit" disabled={saving} className="btn btn-primary w-full">
+          <button type="submit" disabled={saving || uploading !== null} className="btn btn-primary w-full">
             {saving ? "Saving…" : "Save changes"}
           </button>
         </form>

@@ -26,10 +26,13 @@ interface UserResult {
 
 async function searchUsers(q: string): Promise<UserResult[]> {
   const supabase = await createClient();
+  // Strip characters that are special in PostgREST `or()` filters / LIKE patterns
+  const term = q.replace(/[,()*%_\\:."]/g, " ").trim();
+  if (!term) return [];
   const { data: profiles } = await supabase
     .from("profiles")
     .select("id, username, display_name, avatar_url, bio")
-    .ilike("username", `%${q}%`)
+    .or(`username.ilike.%${term}%,display_name.ilike.%${term}%`)
     .limit(20);
 
   if (!profiles || profiles.length === 0) return [];
