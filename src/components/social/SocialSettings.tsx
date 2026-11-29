@@ -63,7 +63,7 @@ export function SocialSettings() {
 
       {s.isTeen && (
         <div className="card p-4 text-sm" style={{ borderColor: "var(--accent-2)" }}>
-          Because you&apos;re under 18, some safety settings are locked: adults you don&apos;t mutually follow can&apos;t message you, invite you to lists or send you recommendations, and adult titles are hidden.
+          Because you&apos;re under 18, some protections always stay on — even with a public profile: only people you follow each other with can message you, invite you to lists or send recommendations; adults you don&apos;t follow each other with can&apos;t reply to or mention you; you won&apos;t be suggested to adults; links are blocked in messages; and adult titles are hidden.
         </div>
       )}
 
@@ -137,8 +137,9 @@ export function SocialSettings() {
         <Row label="Who can mention me">
           <Select value={s.safety.mentionPolicy} onChange={(v) => patch({ safety: { ...s.safety, mentionPolicy: v } })} options={[["everyone", "Everyone"], ["following", "People I follow"], ["mutuals", "Mutuals"]]} />
         </Row>
-        <Row label="Who can send me recommendations & list invites" hint={s.isTeen ? "Locked to mutuals for under-18 accounts." : undefined}>
-          <Select value={s.safety.dmPolicy} disabled={s.isTeen} onChange={(v) => patch({ safety: { ...s.safety, dmPolicy: v } })} options={[["everyone", "Everyone"], ["following", "People I follow"], ["mutuals", "Mutuals"], ["none", "No one"]]} />
+        <Row label="Who can message me, send recommendations & list invites"
+          hint={s.isTeen ? "Locked to mutuals for under-18 accounts." : "“Everyone”: people you don't follow land in Message requests and can send one message until you accept."}>
+          <Select value={s.safety.dmPolicy} disabled={s.isTeen} onChange={(v) => patch({ safety: { ...s.safety, dmPolicy: v } })} options={[["everyone", "Everyone (requests from strangers)"], ["following", "People I follow"], ["mutuals", "Mutuals"], ["none", "No one"]]} />
         </Row>
         <Toggle label="Show adult titles" hint={s.isTeen ? "Not available for under-18 accounts." : !s.hasBirthDate ? "Confirm your age first." : undefined} disabled={s.isTeen || !s.hasBirthDate} checked={s.safety.showAdultMedia} onChange={(v) => patch({ safety: { ...s.safety, showAdultMedia: v } })} />
       </section>

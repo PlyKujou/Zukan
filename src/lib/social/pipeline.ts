@@ -73,7 +73,7 @@ export async function requireActor(opts: { needsAge?: boolean; allowSuspended?: 
 
 // ─── Capabilities by trust level ────────────────────────────────────────────
 
-export type Capability = "post" | "reply" | "poll" | "link" | "follow" | "react" | "report" | "collab" | "direct_rec";
+export type Capability = "post" | "reply" | "poll" | "link" | "follow" | "react" | "report" | "collab" | "direct_rec" | "dm";
 
 export function assertCapability(actor: Actor, cap: Capability) {
   if (actor.restrictions.includes("read_only") && cap !== "report") {
@@ -81,6 +81,9 @@ export function assertCapability(actor: Actor, cap: Capability) {
   }
   if (actor.restrictions.includes("reply_only") && (cap === "post" || cap === "poll" || cap === "collab")) {
     throw forbidden("Your account can only reply right now.");
+  }
+  if (cap === "dm" && actor.restrictions.includes("no_dm")) {
+    throw forbidden("Messaging is turned off on your account right now.");
   }
   if (cap === "poll" && actor.trustLevel < 1) {
     throw forbidden("Polls unlock after your first day and 5 list entries.");
@@ -92,7 +95,7 @@ export function assertCapability(actor: Actor, cap: Capability) {
 
 // ─── Rate limits (token buckets in Postgres) ────────────────────────────────
 
-type Bucket = "post" | "reply" | "follow" | "react" | "report" | "bookmark" | "vote" | "collab" | "direct_rec" | "feedback";
+type Bucket = "post" | "reply" | "follow" | "react" | "report" | "bookmark" | "vote" | "collab" | "direct_rec" | "feedback" | "dm" | "dm_new";
 
 /** [capacity (burst), refill per hour] by trust level 0 / 1 / 2+ */
 const LIMITS: Record<Bucket, [number, number][]> = {
@@ -106,6 +109,8 @@ const LIMITS: Record<Bucket, [number, number][]> = {
   collab:     [[10, 50 / 24], [40, 300 / 24], [80, 1000 / 24]],
   direct_rec: [[3, 10 / 24], [10, 40 / 24], [20, 100 / 24]],
   feedback:   [[50, 500 / 24], [100, 1000 / 24], [200, 2000 / 24]],
+  dm:         [[20, 200 / 24], [60, 1500 / 24], [120, 5000 / 24]],
+  dm_new:     [[3, 5 / 24], [10, 30 / 24], [20, 80 / 24]],
 };
 
 export async function rateLimit(actor: Actor, bucket: Bucket) {

@@ -100,3 +100,15 @@ test("fractional keys stay ordered under repeated inserts", () => {
   assert.equal(new Set(keys).size, keys.length);
   assert.ok(Math.max(...keys.map((k) => k.length)) < 40, "keys stay short");
 });
+
+import { isOffPlatformAttempt } from "../src/lib/social/safety.ts";
+
+test("adult-teen off-platform / personal-info attempts are caught", () => {
+  for (const bad of [
+    "add me on snap", "whats your discord", "text me at 555-123-4567", "what school do you go to?",
+    "send me a pic", "this is our little secret", "email me kai@example.com", "hit me up on insta", "are you home alone",
+  ]) assert.ok(isOffPlatformAttempt(bad), bad);
+  for (const fine of [
+    "did you finish frieren?", "episode 12 was peak", "what's your favorite arc", "I rated it 9/10", "the opening slaps",
+  ]) assert.ok(!isOffPlatformAttempt(fine), fine);
+});

@@ -72,6 +72,12 @@ export function FollowControl({ targetUserId, initial, viewerId }: { targetUserI
   );
 }
 
+/** Opens a conversation (the server decides whether it's allowed / a request). */
+export function MessageButton({ userId, viewerId }: { userId: string; viewerId: string | null }) {
+  if (!viewerId || viewerId === userId) return null;
+  return <Link href={`/messages?to=${userId}`} className="btn btn-secondary">Message</Link>;
+}
+
 /** ⋯ menu on someone else's profile: recommend, mute, block, report. */
 export function ProfileSafetyMenu({ userId, username, viewerId }: { userId: string; username: string; viewerId: string | null }) {
   const [open, setOpen] = useState(false);

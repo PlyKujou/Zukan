@@ -22,6 +22,7 @@ import {
   Bookmark,
   Users,
   Shuffle,
+  MessageCircle,
   LogOut,
   Menu,
   X,
@@ -56,6 +57,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Community",
     items: [
       { href: "/feed",          label: "Feed",          icon: Rss },
+      { href: "/messages",      label: "Messages",      icon: MessageCircle, authRequired: true },
       { href: "/notifications", label: "Notifications", icon: Bell,     authRequired: true },
       { href: "/bookmarks",     label: "Saved",         icon: Bookmark, authRequired: true },
       { href: "/lists/collab",  label: "Shared lists",  icon: Users,    authRequired: true },
@@ -139,6 +141,7 @@ function NavLink({
       <Icon size={17} strokeWidth={active ? 2.5 : 2} className="relative shrink-0" />
       <span className="relative">{item.label}</span>
       {item.href === "/notifications" && <UnseenBadge />}
+      {item.href === "/messages" && <UnseenBadge kind="messages" />}
     </Tag>
   );
 }

@@ -6,6 +6,7 @@ import { arr, oneOf, uuid } from "@/lib/social/validate";
 function hrefFor(type: string, subjectType: string | null, subjectId: string | null, actorUsername?: string): string {
   if (subjectType === "post" && subjectId) return `/post/${subjectId}`;
   if (subjectType === "collab_list" && subjectId) return `/lists/collab/${subjectId}`;
+  if (subjectType === "conversation" && subjectId) return `/messages?c=${subjectId}`;
   if (type === "direct_rec" || type === "direct_rec_added") return "/notifications?filter=recs";
   if (type === "follow_request") return "/settings/privacy#requests";
   if (type === "mod_action" || type === "report_outcome") return "/settings/privacy#moderation";

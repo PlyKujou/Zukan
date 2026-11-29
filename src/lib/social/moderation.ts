@@ -19,11 +19,14 @@ export async function queue(actor: Actor, status: string | null) {
     .select("id, target_type, target_id, target_owner_id, priority, status, report_count, top_reason, auto_signals, assignee_id, sla_due_at, created_at, resolved_at")
     .in("status", statuses).order("priority").order("sla_due_at").limit(100);
   const postIds = (cases ?? []).filter((c) => c.target_type === "post").map((c) => c.target_id);
+  const messageIds = (cases ?? []).filter((c) => c.target_type === "message").map((c) => c.target_id);
   const ownerIds = [...new Set((cases ?? []).map((c) => c.target_owner_id).filter(Boolean))] as string[];
-  const [{ data: posts }, { data: owners }] = await Promise.all([
+  const [{ data: posts }, { data: owners }, { data: msgs }] = await Promise.all([
     postIds.length ? actor.admin.from("posts").select("id, body, state").in("id", postIds) : Promise.resolve({ data: [] }),
     ownerIds.length ? actor.admin.from("profiles").select("id, username").in("id", ownerIds) : Promise.resolve({ data: [] }),
+    messageIds.length ? actor.admin.from("messages").select("id, body, state").in("id", messageIds) : Promise.resolve({ data: [] }),
   ]);
+  const msgMap = new Map((msgs ?? []).map((x: { id: string; body: string; state: string }) => [x.id, x]));
   const postMap = new Map((posts ?? []).map((p: { id: string; body: string; state: string }) => [p.id, p]));
   const ownerMap = new Map((owners ?? []).map((o: { id: string; username: string }) => [o.id, o.username]));
   return {
@@ -31,8 +34,10 @@ export async function queue(actor: Actor, status: string | null) {
       ...c,
       overdue: c.status !== "actioned" && c.status !== "dismissed" && new Date(c.sla_due_at) < new Date(),
       ownerUsername: c.target_owner_id ? ownerMap.get(c.target_owner_id) ?? null : null,
-      preview: c.target_type === "post" ? (postMap.get(c.target_id)?.body ?? "").slice(0, 200) : null,
-      targetState: c.target_type === "post" ? postMap.get(c.target_id)?.state ?? "gone" : null,
+      preview: c.target_type === "post" ? (postMap.get(c.target_id)?.body ?? "").slice(0, 200)
+        : c.target_type === "message" ? `[DM] ${(msgMap.get(c.target_id)?.body ?? "").slice(0, 190)}` : null,
+      targetState: c.target_type === "post" ? postMap.get(c.target_id)?.state ?? "gone"
+        : c.target_type === "message" ? msgMap.get(c.target_id)?.state ?? "gone" : null,
     })),
   };
 }
@@ -51,7 +56,9 @@ export async function caseDetail(actor: Actor, caseId: string) {
       ? actor.admin.from("profiles").select("id, username, display_name, account_state, is_teen, created_at").eq("id", c.target_owner_id).maybeSingle()
       : Promise.resolve({ data: null }),
     c.target_owner_id ? actor.admin.from("user_trust").select("*").eq("user_id", c.target_owner_id).maybeSingle() : Promise.resolve({ data: null }),
-    c.target_type === "post" ? actor.admin.from("posts").select("id, body, state, kind, created_at, spoiler_mal_id, is_sensitive").eq("id", c.target_id).maybeSingle() : Promise.resolve({ data: null }),
+    c.target_type === "post" ? actor.admin.from("posts").select("id, body, state, kind, created_at, spoiler_mal_id, is_sensitive").eq("id", c.target_id).maybeSingle()
+      : c.target_type === "message" ? actor.admin.from("messages").select("id, body, state, created_at, conversation_id").eq("id", c.target_id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
   if (c.status === "open") {
     await actor.admin.from("mod_cases").update({ status: "in_review", assignee_id: actor.id }).eq("id", caseId);
@@ -71,11 +78,18 @@ export async function takeAction(actor: Actor, caseId: string, b: Record<string,
   if (c.target_owner_id === actor.id) throw forbidden("You can't moderate your own content.");
   const owner: string | null = c.target_owner_id;
   const isPost = c.target_type === "post";
+  const isMessage = c.target_type === "message";
+  const setMessage = (state: string, from?: string[]) => {
+    let q = actor.admin.from("messages").update({ state }).eq("id", c.target_id);
+    if (from) q = q.in("state", from);
+    return q;
+  };
   const until = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 
   switch (action) {
     case "dismiss":
       if (isPost) await actor.admin.from("posts").update({ state: "published" }).eq("id", c.target_id).eq("state", "pending_review");
+      if (isMessage) await setMessage("sent", ["pending_review"]); // deliver a held message
       break;
     case "label_spoiler": {
       if (!isPost) throw badRequest("Only posts can be spoiler-labelled.");
@@ -91,6 +105,7 @@ export async function takeAction(actor: Actor, caseId: string, b: Record<string,
       if (isPost) await actor.admin.from("posts").update({ state: "limited" }).eq("id", c.target_id);
       break;
     case "remove_content":
+      if (isMessage) await setMessage("removed");
       if (isPost) await actor.admin.from("posts").update({ state: "removed" }).eq("id", c.target_id);
       else if (c.target_type === "profile") await actor.admin.from("profiles").update({ bio: "", avatar_url: null, display_name: "" }).eq("id", c.target_id);
       else if (c.target_type === "collab_list") await actor.admin.from("collab_lists").update({ visibility: "members", description: "" }).eq("id", c.target_id);
@@ -103,12 +118,14 @@ export async function takeAction(actor: Actor, caseId: string, b: Record<string,
       break;
     case "suspend_temp":
       if (!owner) throw badRequest("No account to suspend.");
+      if (isMessage) await setMessage("removed");
       await actor.admin.from("profiles").update({ account_state: "suspended" }).eq("id", owner);
       await actor.admin.from("user_trust").upsert({ user_id: owner, restrictions: ["suspended"], restricted_until: until(hours ?? 24 * 7) }, { onConflict: "user_id" });
       if (isPost) await actor.admin.from("posts").update({ state: "removed" }).eq("id", c.target_id);
       break;
     case "suspend_perm":
       if (!owner) throw badRequest("No account to suspend.");
+      if (isMessage) await setMessage("removed");
       await actor.admin.from("profiles").update({ account_state: "suspended" }).eq("id", owner);
       if (isPost) await actor.admin.from("posts").update({ state: "removed" }).eq("id", c.target_id);
       break;
@@ -116,6 +133,7 @@ export async function takeAction(actor: Actor, caseId: string, b: Record<string,
       if (isPost) await actor.admin.from("posts").update({ state: "pending_review" }).eq("id", c.target_id);
       break;
     case "restore":
+      if (isMessage) await setMessage("sent", ["removed", "pending_review"]);
       if (isPost) await actor.admin.from("posts").update({ state: "published" }).eq("id", c.target_id).in("state", ["removed", "limited", "pending_review"]);
       if (owner) {
         await actor.admin.from("profiles").update({ account_state: "active" }).eq("id", owner).eq("account_state", "suspended");

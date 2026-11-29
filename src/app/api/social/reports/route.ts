@@ -1,6 +1,7 @@
 import { badRequest, must, notFound, route, readJson } from "@/lib/social/http";
 import { assertCapability, rateLimit, requireActor } from "@/lib/social/pipeline";
 import { getPostRow } from "@/lib/social/posts";
+import { messageReportSnapshot } from "@/lib/social/messages";
 import { REPORT_REASONS } from "@/lib/social/types";
 import { bool, oneOf, str, uuid } from "@/lib/social/validate";
 
@@ -10,7 +11,7 @@ export const POST = route(async (req) => {
   const actor = await requireActor({ needsAge: false });
   assertCapability(actor, "report");
   const b = await readJson(req);
-  const targetType = oneOf(b.targetType, "targetType", ["post", "profile", "collab_list", "guild"] as const);
+  const targetType = oneOf(b.targetType, "targetType", ["post", "profile", "collab_list", "guild", "message"] as const);
   const targetId = uuid(b.targetId, "targetId");
   const reason = oneOf(b.reason, "reason", REPORT_REASONS);
   const details = str(b.details, "details", { max: 2000, optional: true });
@@ -29,6 +30,11 @@ export const POST = route(async (req) => {
     if (!p) throw notFound("That profile");
     owner = p.id;
     snapshot = p;
+  } else if (targetType === "message") {
+    // Includes the last 20 messages of context — only messages the reporter could already see.
+    const r = await messageReportSnapshot(actor, targetId);
+    owner = r.owner;
+    snapshot = r.snapshot;
   } else if (targetType === "collab_list") {
     const { data: l } = await actor.db.from("collab_lists").select("id, owner_id, title, description").eq("id", targetId).maybeSingle();
     if (!l) throw notFound("That list");

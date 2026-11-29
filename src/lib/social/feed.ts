@@ -67,11 +67,36 @@ function mutedOut(row: PostRow & { tagKeys?: string[] }, m: Mutes) {
 }
 
 async function attachTagKeys(db: SupabaseClient, rows: PostRow[]) {
-  if (!rows.length) return rows as (PostRow & { tagKeys: string[] })[];
-  const { data } = await db.from("post_media_tags").select("post_id, media_type, mal_id").in("post_id", rows.map((r) => r.id));
+  if (!rows.length) return rows as (PostRow & { tagKeys: string[]; hasAdult: boolean })[];
+  const { data } = await db.from("post_media_tags").select("post_id, media_type, mal_id, is_adult").in("post_id", rows.map((r) => r.id));
   const map = new Map<string, string[]>();
-  for (const t of data ?? []) map.set(t.post_id, [...(map.get(t.post_id) ?? []), `${t.media_type}:${t.mal_id}`]);
-  return rows.map((r) => ({ ...r, tagKeys: map.get(r.id) ?? [] }));
+  const adult = new Set<string>();
+  for (const t of data ?? []) {
+    map.set(t.post_id, [...(map.get(t.post_id) ?? []), `${t.media_type}:${t.mal_id}`]);
+    if (t.is_adult) adult.add(t.post_id);
+  }
+  return rows.map((r) => ({ ...r, tagKeys: map.get(r.id) ?? [], hasAdult: adult.has(r.id) }));
+}
+
+/**
+ * Whether posts about adult titles may be shown: never to logged-out visitors
+ * or under-18s, and only to adults who opted in.
+ */
+export async function adultAllowed(db: SupabaseClient, viewerId: string | null): Promise<boolean> {
+  if (!viewerId) return false;
+  const [{ data: p }, { data: s }] = await Promise.all([
+    db.from("profiles").select("is_teen").eq("id", viewerId).maybeSingle(),
+    db.from("user_settings").select("show_adult_media").eq("user_id", viewerId).maybeSingle(),
+  ]);
+  return !!s?.show_adult_media && p?.is_teen === false;
+}
+
+/** Drop posts tagged with adult titles unless the viewer may see them. */
+export async function filterAdult<T extends PostRow>(db: SupabaseClient, viewerId: string | null, rows: T[]): Promise<T[]> {
+  if (!rows.length || (await adultAllowed(db, viewerId))) return rows;
+  const tagged = await attachTagKeys(db, rows);
+  const adult = new Set(tagged.filter((r) => r.hasAdult).map((r) => r.id));
+  return rows.filter((r) => !adult.has(r.id));
 }
 
 // ─── Following: strictly chronological ──────────────────────────────────────
@@ -89,7 +114,9 @@ export async function followingFeed(v: Viewer, cursor: string | null): Promise<F
   if (cursor) q = q.lt("created_at", cursor);
   if (!prefs.showReposts) q = q.neq("kind", "repost");
   const { data } = await q;
-  const rows = (await attachTagKeys(v.db, (data ?? []) as unknown as PostRow[])).filter((r) => !mutedOut(r, mutes)).slice(0, PAGE_SIZE);
+  const adultOk = await adultAllowed(v.db, v.id);
+  const rows = (await attachTagKeys(v.db, (data ?? []) as unknown as PostRow[]))
+    .filter((r) => !mutedOut(r, mutes) && (adultOk || !r.hasAdult)).slice(0, PAGE_SIZE);
   const posts = await hydratePosts({ viewerId: v.id, db: v.db }, rows);
 
   const items: FeedItem[] = posts.map((p) => ({ type: "post", post: p }));
@@ -291,7 +318,7 @@ async function pageFromSnapshot(v: Viewer, snapId: string | null, postIds: strin
   if (!slice.length) return { items: [], nextCursor: null };
   const { data } = await v.db.from("posts").select(POST_COLS).in("id", slice); // re-checks visibility
   const byId = new Map(((data ?? []) as unknown as PostRow[]).map((r) => [r.id, r]));
-  const ordered = slice.map((id) => byId.get(id)).filter((r): r is PostRow => !!r);
+  const ordered = await filterAdult(v.db, v.id, slice.map((id) => byId.get(id)).filter((r): r is PostRow => !!r));
   const posts = await hydratePosts({ viewerId: v.id, db: v.db }, ordered);
   const next = offset + PAGE_SIZE;
   return {
@@ -318,7 +345,7 @@ export async function scopedFeed(viewerId: string | null, db: SupabaseClient, sc
     const { data: bm } = await q;
     const { data } = await db.from("posts").select(POST_COLS).in("id", (bm ?? []).map((b) => b.post_id));
     const byId = new Map(((data ?? []) as unknown as PostRow[]).map((r) => [r.id, r]));
-    rows = (bm ?? []).map((b) => byId.get(b.post_id)).filter((r): r is PostRow => !!r);
+    rows = await filterAdult(db, viewerId, (bm ?? []).map((b) => byId.get(b.post_id)).filter((r): r is PostRow => !!r));
     const posts = await hydratePosts({ viewerId, db }, rows);
     return {
       items: posts.map((p) => ({ type: "post", post: p })),
@@ -349,7 +376,7 @@ export async function scopedFeed(viewerId: string | null, db: SupabaseClient, sc
     if (cursor) q = q.lt("created_at", cursor);
   }
   const { data } = await q;
-  rows = (data ?? []) as unknown as PostRow[];
+  rows = await filterAdult(db, viewerId, (data ?? []) as unknown as PostRow[]);
   if (viewerId) {
     const mutes = await loadMutes(db, viewerId);
     rows = (await attachTagKeys(db, rows)).filter((r) => !mutedOut(r, mutes));

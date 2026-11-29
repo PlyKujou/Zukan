@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { badRequest, notFound, route } from "@/lib/social/http";
 import { getViewer } from "@/lib/social/pipeline";
-import { followingFeed, forYouFeed, scopedFeed, type FeedPage } from "@/lib/social/feed";
+import { filterAdult, followingFeed, forYouFeed, scopedFeed, type FeedPage } from "@/lib/social/feed";
 import { POST_COLS, hydratePosts, type PostRow } from "@/lib/social/posts";
 import { int, oneOf, uuid } from "@/lib/social/validate";
 
@@ -54,10 +54,11 @@ async function publicLatest(db: SupabaseClient, cursor: string | null): Promise<
     .order("created_at", { ascending: false }).limit(20);
   if (cursor) q = q.lt("created_at", cursor);
   const { data } = await q;
-  const rows = (data ?? []) as unknown as PostRow[];
+  const raw = (data ?? []) as unknown as PostRow[];
+  const rows = await filterAdult(db, null, raw);
   const posts = await hydratePosts({ viewerId: null, db }, rows);
   return {
     items: posts.map((post) => ({ type: "post", post })),
-    nextCursor: rows.length === 20 ? rows[rows.length - 1].created_at : null,
+    nextCursor: raw.length === 20 ? raw[raw.length - 1].created_at : null,
   };
 }

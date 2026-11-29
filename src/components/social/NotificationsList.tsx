@@ -15,6 +15,7 @@ const ICONS: Record<string, React.ReactNode> = {
   repost: <Repeat2 size={16} />, poll_closed: <Bell size={16} />, direct_rec: <ListPlus size={16} />,
   direct_rec_added: <ListPlus size={16} />, collab_invite: <Users size={16} />, collab_item: <Users size={16} />,
   mod_action: <Gavel size={16} />, report_outcome: <Gavel size={16} />,
+  message: <MessageCircle size={16} />, message_request: <MessageCircle size={16} />,
 };
 
 function sentence(n: NotificationView): string {
@@ -34,6 +35,8 @@ function sentence(n: NotificationView): string {
     case "direct_rec_added": return `${who} added your recommendation to their list`;
     case "collab_invite": return `${who} invited you to a collaborative list`;
     case "collab_item": return `${who} added to your collaborative list`;
+    case "message": return `${who} sent you a message`;
+    case "message_request": return `${who} sent you a message request`;
     case "mod_action": return "Moderation notice";
     case "report_outcome": return "Update on your report";
     default: return "New activity";

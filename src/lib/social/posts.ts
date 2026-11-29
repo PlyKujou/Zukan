@@ -444,7 +444,11 @@ export async function getThread(ctx: HydrateCtx & { admin: SupabaseClient }, pos
   const rootRow = rootId === focus.id ? focus : await getPostRow(ctx.db, rootId).catch(() => null);
 
   const { data: replyRows } = await ctx.db.from("posts").select(POST_COLS).eq("root_id", rootId).order("created_at").limit(500);
-  const visible = (replyRows ?? []) as unknown as PostRow[];
+  const { filterAdult } = await import("./feed");
+  if (rootRow && (await filterAdult(ctx.db, ctx.viewerId, [rootRow])).length === 0) {
+    throw forbidden("This post is about a title that isn't available on your account.");
+  }
+  const visible = await filterAdult(ctx.db, ctx.viewerId, (replyRows ?? []) as unknown as PostRow[]);
   const views = await hydratePosts(ctx, rootRow ? [rootRow, ...visible] : visible);
   const byId = new Map<string, ThreadNode>(views.map((v) => [v.id, { ...v, children: [] }]));
 

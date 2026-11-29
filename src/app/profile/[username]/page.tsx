@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Star, Trophy } from "lucide-react";
 import { FavoriteAnimeSlots } from "@/components/FavoriteAnimeSlots";
-import { CompatChip, FollowControl, ProfileSafetyMenu } from "@/components/social/ProfileSocial";
+import { CompatChip, FollowControl, MessageButton, ProfileSafetyMenu } from "@/components/social/ProfileSocial";
 import { FeedView } from "@/components/social/FeedView";
 import { Lock } from "lucide-react";
 import { QuickStatusButton } from "@/components/QuickStatusButton";
@@ -225,6 +225,7 @@ export default async function PublicProfilePage({ params, searchParams }: Props)
             {!isOwner && (
               <div className="mt-3 flex items-center gap-2">
                 <FollowControl targetUserId={profile.id} initial={followStatus} viewerId={currentUser?.id ?? null} />
+                <MessageButton userId={profile.id} viewerId={currentUser?.id ?? null} />
                 <ProfileSafetyMenu userId={profile.id} username={profile.username} viewerId={currentUser?.id ?? null} />
               </div>
             )}

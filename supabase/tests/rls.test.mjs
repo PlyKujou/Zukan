@@ -40,6 +40,7 @@ const files = [
   "supabase/migrations/007_moderation_notifications.sql",
   "supabase/migrations/008_feed_taste.sql",
   "supabase/migrations/009_collab_recs.sql",
+  "supabase/migrations/010_direct_messages.sql",
 ];
 
 let failures = 0;
@@ -55,7 +56,7 @@ for (const f of files.slice(5)) {
   try { await db.exec(readFileSync(join(repo, f), "utf8")); }
   catch (e) { console.log(`RE-RUN ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
-console.log("re-run of 004–009 OK (idempotent)");
+console.log("re-run of 004–010 OK (idempotent)");
 
 // Supabase's default grants
 await db.exec(`
@@ -233,6 +234,30 @@ const [it] = await q(`insert into collab_list_items (list_id, media_type, mal_id
 await q(`insert into collab_list_votes values ($1, $2, 1), ($1, $3, 1)`, [it.id, alice, bob]);
 ok((await q(`select score from collab_list_items where id = $1`, [it.id]))[0].score === 2, "collab vote score");
 ok((await as(bob, `select * from collab_lists`)).length === 0 && (await as(alice, `select * from collab_lists`)).length === 1, "members-only collab list visibility");
+
+// direct messages
+const [cv] = await q(`insert into conversations (direct_key, created_by) values ('k1', $1) returning id`, [alice]);
+await q(`insert into conversation_members (conversation_id, user_id, state) values ($1, $2, 'active'), ($1, $3, 'request')`, [cv.id, alice, bob]);
+await q(`insert into messages (conversation_id, sender_id, body) values ($1, $2, 'hi bob')`, [cv.id, alice]);
+await q(`insert into messages (conversation_id, sender_id, body, state) values ($1, $2, 'held one', 'pending_review')`, [cv.id, alice]);
+ok((await as(bob, `select body from messages where conversation_id = $1`, [cv.id])).length === 1, "request recipient sees delivered message, not held one");
+ok((await as(alice, `select body from messages where conversation_id = $1`, [cv.id])).length === 2, "sender sees own held message");
+ok((await as(carol, `select * from messages where conversation_id = $1`, [cv.id])).length === 0, "non-members can't read messages");
+ok((await as(carol, `select * from conversations where id = $1`, [cv.id])).length === 0, "non-members can't see conversations");
+ok((await as(bob, `select my_unread_conversations() as n`))[0].n === 1, "unread count for recipient");
+ok((await as(alice, `select my_unread_conversations() as n`))[0].n === 0, "no unread for sender");
+ok((await tryAs(alice, `insert into messages (conversation_id, sender_id, body) values ($1, $2, 'x')`, [cv.id, alice])) !== null, "clients can't insert messages directly");
+await q(`insert into blocks (blocker_id, blocked_id) values ($1, $2)`, [bob, alice]);
+ok((await as(bob, `select * from messages where conversation_id = $1`, [cv.id])).length === 0, "blocked sender's messages hidden");
+ok((await as(bob, `select my_unread_conversations() as n`))[0].n === 0, "blocked sender doesn't count as unread");
+await q(`delete from blocks where blocker_id = $1`, [bob]);
+await q(`update conversation_members set state = 'left' where conversation_id = $1 and user_id = $2`, [cv.id, bob]);
+ok((await as(bob, `select * from messages where conversation_id = $1`, [cv.id])).length === 0, "left members can't read");
+const [mid] = await q(`select id from messages where conversation_id = $1 limit 1`, [cv.id]);
+await q(`select file_report($1, 'message', $2, $3, 'harassment', null, '{}'::jsonb)`, [bob, mid.id, alice]);
+ok((await q(`select 1 from mod_cases where target_type = 'message' and target_id = $1`, [mid.id])).length === 1, "messages can be reported");
+await q(`select notify($1, 'message', 'message:x', $2, 'conversation', 'x', 'hey')`, [carol, alice]);
+ok((await q(`select 1 from notifications where recipient_id = $1 and type = 'message'`, [carol])).length === 1, "message notifications allowed");
 
 // teen refresh
 ok(typeof (await q(`select refresh_teen_flags() as n`))[0].n === "number", "refresh_teen_flags runs");

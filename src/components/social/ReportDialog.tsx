@@ -19,7 +19,7 @@ const REASONS: { value: ReportReason; label: string; hint?: string }[] = [
 ];
 
 interface Props {
-  targetType: "post" | "profile" | "collab_list" | "guild";
+  targetType: "post" | "profile" | "collab_list" | "guild" | "message";
   targetId: string;
   targetLabel: string;
   onClose: () => void;
