@@ -8,8 +8,9 @@
   --border: #2b241f;
   --accent: #ff4e2a;
   --accent-hover: #ff6f4f;
-  --accent-dim: rgba(255, 78, 42, 0.12);
-  --accent-dim-border: rgba(255, 78, 42, 0.3);
+  --accent-dim: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-dim-border: color-mix(in srgb, var(--accent) 30%, transparent);
+  --on-accent: #140a06;
   --accent-2: #ffb257;
   --accent-2-dim: rgba(255, 178, 87, 0.14);
   --text: #f4ede3;
@@ -17,6 +18,30 @@
   --destructive: #ff5c5c;
   --success: #46d69a;
   --warning: #ffb257;
+}
+
+/* ── Color schemes (data-palette on <html>, chosen in Settings → Appearance).
+   Only the accent changes; --accent-dim/--accent-dim-border derive from it.
+   Keep in sync with src/lib/palette.ts. Vermilion is the :root default. ── */
+[data-palette="sakura"] {
+  --accent: #ff7aa8;
+  --accent-hover: #ff97bc;
+}
+[data-palette="matcha"] {
+  --accent: #7fd18b;
+  --accent-hover: #9bdda4;
+}
+[data-palette="indigo"] {
+  --accent: #8b8cff;
+  --accent-hover: #a7a8ff;
+}
+[data-palette="tsuki"] {
+  --accent: #e8d27a;
+  --accent-hover: #f0de9a;
+}
+[data-palette="ocean"] {
+  --accent: #4fc3f7;
+  --accent-hover: #74d0f9;
 }
 
 /* ── Theme slots — future structural themes override these ── */
@@ -65,7 +90,7 @@ body::before {
   z-index: -2;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 90% 40% at 50% -8%, rgba(255, 78, 42, 0.07), transparent 70%),
+    radial-gradient(ellipse 90% 40% at 50% -8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
     radial-gradient(ellipse 60% 50% at 100% 110%, rgba(255, 178, 87, 0.04), transparent 70%);
 }
 
@@ -87,7 +112,7 @@ body::after {
 
 ::selection {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* ── Scrollbar ── */
@@ -162,11 +187,11 @@ h1, h2, h3, h4 {
 }
 .btn-primary {
   background-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .btn-primary:hover {
   background-color: var(--accent-hover);
-  box-shadow: 0 4px 24px rgba(255, 78, 42, 0.35);
+  box-shadow: 0 4px 24px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .btn-secondary {
   background-color: var(--surface-2);

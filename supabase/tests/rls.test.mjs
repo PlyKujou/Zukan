@@ -41,6 +41,8 @@ const files = [
   "supabase/migrations/008_feed_taste.sql",
   "supabase/migrations/009_collab_recs.sql",
   "supabase/migrations/010_direct_messages.sql",
+  "supabase/migrations/011_profile_relationships.sql",
+  "supabase/migrations/012_palette.sql",
 ];
 
 let failures = 0;
@@ -56,7 +58,7 @@ for (const f of files.slice(5)) {
   try { await db.exec(readFileSync(join(repo, f), "utf8")); }
   catch (e) { console.log(`RE-RUN ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
-console.log("re-run of 004–010 OK (idempotent)");
+console.log("re-run of 004–012 OK (idempotent)");
 
 // Supabase's default grants
 await db.exec(`
@@ -104,6 +106,14 @@ ok(ap.is_teen === false && ap.bio === "hi", "own-profile update can't change is_
 await as(teen, `update user_settings set show_adult_media = true, dm_policy = 'everyone' where user_id = $1`, [teen]);
 const [ts] = await q(`select show_adult_media, dm_policy from user_settings where user_id = $1`, [teen]);
 ok(!ts.show_adult_media && ts.dm_policy === "mutuals", "teen settings floors enforced");
+
+// color scheme: own row only, known values only
+ok((await q(`select palette from user_settings where user_id = $1`, [alice]))[0].palette === "vermilion", "palette defaults to vermilion");
+await as(alice, `update user_settings set palette = 'sakura' where user_id = $1`, [alice]);
+await as(alice, `update user_settings set palette = 'matcha' where user_id = $1`, [bob]);
+const pals = Object.fromEntries((await q(`select user_id, palette from user_settings where user_id in ($1, $2)`, [alice, bob])).map((r) => [r.user_id, r.palette]));
+ok(pals[alice] === "sakura" && pals[bob] === "vermilion", "palette: own update works, can't change someone else's");
+ok((await tryAs(alice, `update user_settings set palette = 'hotdog' where user_id = $1`, [alice]))?.includes("user_settings_palette_check"), "palette: unknown value rejected");
 
 // list visibility
 await q(`update profiles set profile_visibility = 'private' where id = $1`, [carol]);

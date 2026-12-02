@@ -129,7 +129,7 @@ export default function EditProfilePage() {
             key={key}
             onClick={() => { setTab(key); setMessage(null); }}
             className={`relative px-4 py-1.5 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
-              tab === key ? "text-white" : "text-[var(--text-muted)] hover:text-[var(--text)]"
+              tab === key ? "text-[var(--on-accent)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"
             }`}
           >
             {tab === key && (
@@ -277,7 +277,7 @@ export default function EditProfilePage() {
                   className="px-4 py-2 rounded-full text-sm font-medium cursor-pointer transition-colors"
                   style={{
                     backgroundColor: on ? "var(--accent)" : "var(--surface)",
-                    color: on ? "#fff" : "var(--text-muted)",
+                    color: on ? "var(--on-accent)" : "var(--text-muted)",
                     border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`,
                   }}
                 >

@@ -46,7 +46,7 @@ export function UnseenBadge({ kind = "notifications" }: { kind?: "notifications"
   if (!count) return null;
   return (
     <span className="relative ml-auto min-w-[1.25rem] h-5 px-1.5 rounded-full text-[0.68rem] font-bold font-mono-nums flex items-center justify-center"
-      style={{ backgroundColor: "var(--accent)", color: "#140a06" }} aria-label={`${count} ${kind === "messages" ? "unread conversations" : "unseen notifications"}`}>
+      style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)" }} aria-label={`${count} ${kind === "messages" ? "unread conversations" : "unseen notifications"}`}>
       {count > 99 ? "99+" : count}
     </span>
   );

@@ -87,7 +87,7 @@ export default async function DashboardPage({ searchParams }: Props) {
             className="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors"
             style={{
               backgroundColor: value === mediaType ? "var(--accent)" : "transparent",
-              color: value === mediaType ? "#fff" : "var(--text-muted)",
+              color: value === mediaType ? "var(--on-accent)" : "var(--text-muted)",
             }}
           >
             {label}

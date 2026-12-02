@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { GENRES } from "@/lib/genres";
 import { ImportPanel } from "@/components/ImportPanel";
+import { PalettePicker } from "@/components/PalettePicker";
 
 function GoogleIcon() {
   return (
@@ -23,7 +24,7 @@ export default function SignupPage() {
   const router = useRouter();
   const supabase = createClient();
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [userId, setUserId] = useState<string | null>(null);
 
   // Step 1
@@ -70,7 +71,7 @@ export default function SignupPage() {
         setLoading(false);
       } else {
         setUserId(data.user?.id ?? null);
-        setStep(2);
+        setStep(2); // color scheme
         setLoading(false);
       }
     } catch {
@@ -96,7 +97,7 @@ export default function SignupPage() {
         .eq("id", userId);
     }
     setSaving(false);
-    setStep(3);
+    setStep(4);
   }
 
   async function signInWithGoogle() {
@@ -111,12 +112,12 @@ export default function SignupPage() {
     }
   }
 
-  if (step === 3) {
+  if (step === 4) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-lg">
           <div className="text-center mb-8">
-            <p className="eyebrow mb-2">Step 3 of 3</p>
+            <p className="eyebrow mb-2">Step 4 of 4</p>
             <h1 className="text-2xl font-bold mb-2">Import your list</h1>
             <p className="text-sm" style={{ color: "var(--text-muted)" }}>
               Already tracking anime elsewhere? Bring it all in — or skip and start fresh.
@@ -149,7 +150,31 @@ export default function SignupPage() {
       <div className="min-h-screen flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-lg">
           <div className="text-center mb-8">
-            <p className="eyebrow mb-2">Step 2 of 3</p>
+            <p className="eyebrow mb-2">Step 2 of 4</p>
+            <h1 className="text-2xl font-bold mb-2">Pick your colors</h1>
+            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+              Choose a color scheme for Zukan. You can change it any time in Settings.
+            </p>
+          </div>
+
+          <div className="mb-8">
+            <PalettePicker />
+          </div>
+
+          <button onClick={() => setStep(3)} className="btn btn-primary w-full py-2.5">
+            Continue
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 3) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-lg">
+          <div className="text-center mb-8">
+            <p className="eyebrow mb-2">Step 3 of 4</p>
             <h1 className="text-2xl font-bold mb-2">What do you like?</h1>
             <p className="text-sm" style={{ color: "var(--text-muted)" }}>
               Pick your favourite genres — we&apos;ll use these on your profile.
@@ -170,7 +195,7 @@ export default function SignupPage() {
                   className="px-4 py-2 rounded-full text-sm font-medium cursor-pointer transition-colors"
                   style={{
                     backgroundColor: on ? "var(--accent)" : "var(--surface)",
-                    color: on ? "#fff" : "var(--text-muted)",
+                    color: on ? "var(--on-accent)" : "var(--text-muted)",
                     border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`,
                   }}
                 >
@@ -205,7 +230,7 @@ export default function SignupPage() {
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="card w-full max-w-sm p-8">
         <div className="text-center mb-8">
-          <p className="eyebrow mb-2">Step 1 of 3</p>
+          <p className="eyebrow mb-2">Step 1 of 4</p>
           <h1 className="text-2xl font-bold">Create account</h1>
         </div>
 

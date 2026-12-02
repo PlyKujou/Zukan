@@ -217,7 +217,7 @@ function Thread({ id, onBack, onChanged }: { id: string; onBack: () => void; onC
           <li key={m.id} className={`flex group ${m.mine ? "justify-end" : "justify-start"}`}>
             <div className="max-w-[80%]">
               <div className="rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap break-words"
-                style={m.mine ? { backgroundColor: "var(--accent)", color: "#140a06" } : { backgroundColor: "var(--surface-2)" }}>
+                style={m.mine ? { backgroundColor: "var(--accent)", color: "var(--on-accent)" } : { backgroundColor: "var(--surface-2)" }}>
                 {m.state === "deleted" ? <em style={{ opacity: 0.7 }}>Message unsent</em> : m.body}
               </div>
               <div className={`flex items-center gap-2 mt-0.5 text-[0.68rem] ${m.mine ? "justify-end" : ""}`} style={{ color: "var(--text-muted)" }}>

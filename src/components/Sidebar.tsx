@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { UnseenBadge } from "@/components/social/UnseenBadge";
+import { applyPalette, currentPalette, isPalette } from "@/lib/palette";
 import {
   Home,
   Search,
@@ -24,6 +25,7 @@ import {
   Shuffle,
   MessageCircle,
   LogOut,
+  Settings,
   Menu,
   X,
 } from "lucide-react";
@@ -255,6 +257,14 @@ function SidebarContent({
               </div>
             </Link>
 
+            <Link
+              href="/settings"
+              onClick={onClose}
+              className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-xs font-medium transition-colors text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]"
+            >
+              <Settings size={13} strokeWidth={2} />
+              Settings
+            </Link>
             <button
               onClick={signOut}
               className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--destructive)]"
@@ -313,6 +323,15 @@ export function Sidebar() {
             setUsername(p?.username ?? null);
             setDisplayName(p?.display_name ?? null);
             setAvatarUrl(p?.avatar_url ?? null);
+          });
+        // The account's saved color scheme wins over this device's, so it follows you.
+        supabase
+          .from("user_settings")
+          .select("palette")
+          .eq("user_id", data.user.id)
+          .maybeSingle()
+          .then(({ data: s }) => {
+            if (isPalette(s?.palette) && s.palette !== currentPalette()) applyPalette(s.palette);
           });
       }
     });

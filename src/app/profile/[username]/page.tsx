@@ -247,7 +247,7 @@ export default async function PublicProfilePage({ params, searchParams }: Props)
             aria-current={tab === key ? "page" : undefined}
             className="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors"
             style={tab === key
-              ? { backgroundColor: "var(--accent)", color: "#fff" }
+              ? { backgroundColor: "var(--accent)", color: "var(--on-accent)" }
               : { color: "var(--text-muted)" }}
           >
             {label}

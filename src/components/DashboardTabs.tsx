@@ -74,7 +74,7 @@ export function DashboardTabs({ grouped, userId, mediaType = "anime" }: { groupe
               key={s}
               onClick={() => setActive(s)}
               className={`relative shrink-0 px-3.5 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
-                isActive ? "text-white" : "text-[var(--text-muted)] hover:text-[var(--text)]"
+                isActive ? "text-[var(--on-accent)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"
               }`}
             >
               {isActive && (
@@ -89,8 +89,8 @@ export function DashboardTabs({ grouped, userId, mediaType = "anime" }: { groupe
               <span
                 className="relative ml-2 text-xs px-1.5 py-0.5 rounded font-mono-nums"
                 style={{
-                  backgroundColor: isActive ? "rgba(255,255,255,0.2)" : "var(--surface-2)",
-                  color: isActive ? "#fff" : "var(--text-muted)",
+                  backgroundColor: isActive ? "rgba(0,0,0,0.15)" : "var(--surface-2)",
+                  color: isActive ? "var(--on-accent)" : "var(--text-muted)",
                 }}
               >
                 {count}

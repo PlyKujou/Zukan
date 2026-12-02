@@ -430,7 +430,7 @@ async function LandingPage() {
         {/* Radial glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={{
           width: 800, height: 400,
-          background: "radial-gradient(ellipse, rgba(255,78,42,0.18) 0%, transparent 65%)",
+          background: "radial-gradient(ellipse, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 65%)",
           filter: "blur(60px)",
         }} />
 
@@ -449,7 +449,7 @@ async function LandingPage() {
             Your anime.<br />
             <span style={{
               color: "var(--accent)",
-              textShadow: "0 0 80px rgba(255,78,42,0.4)",
+              textShadow: "0 0 80px color-mix(in srgb, var(--accent) 40%, transparent)",
             }}>Your list.</span>
           </h1>
 
@@ -463,7 +463,7 @@ async function LandingPage() {
             <Link
               href="/signup"
               className="btn btn-primary px-8 py-3.5 font-bold"
-              style={{ boxShadow: "0 0 32px rgba(255,78,42,0.3)" }}
+              style={{ boxShadow: "0 0 32px color-mix(in srgb, var(--accent) 30%, transparent)" }}
             >
               Start tracking — it&apos;s free
             </Link>
@@ -526,7 +526,7 @@ async function LandingPage() {
       <section className="max-w-6xl mx-auto px-4 pb-16">
         <div className="rounded-3xl overflow-hidden relative" style={{ border: "1px solid var(--border)", backgroundColor: "var(--surface)" }}>
           {/* Glow top */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 pointer-events-none" style={{ width: 500, height: 2, background: "linear-gradient(90deg, transparent, rgba(255,78,42,0.6), transparent)" }} />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 pointer-events-none" style={{ width: 500, height: 2, background: "linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 60%, transparent), transparent)" }} />
           <div className="p-8 sm:p-12 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
             <div>
               <span
@@ -629,9 +629,9 @@ async function LandingPage() {
       <section className="max-w-6xl mx-auto px-4 py-16">
         <div className="rounded-3xl relative overflow-hidden" style={{ background: "linear-gradient(135deg, var(--surface) 0%, #1a120d 100%)", border: "1px solid var(--border)" }}>
           {/* Top glow line */}
-          <div className="absolute top-0 left-0 right-0 pointer-events-none" style={{ height: 1, background: "linear-gradient(90deg, transparent 0%, rgba(255,78,42,0.6) 30%, rgba(255,78,42,0.6) 70%, transparent 100%)" }} />
+          <div className="absolute top-0 left-0 right-0 pointer-events-none" style={{ height: 1, background: "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--accent) 60%, transparent) 30%, color-mix(in srgb, var(--accent) 60%, transparent) 70%, transparent 100%)" }} />
           {/* Background radial */}
-          <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse at 50% 0%, rgba(255,78,42,0.12) 0%, transparent 60%)" }} />
+          <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 60%)" }} />
 
           <div className="relative px-8 sm:px-16 py-14 sm:py-20">
             <div className="max-w-2xl mx-auto text-center">
@@ -647,7 +647,7 @@ async function LandingPage() {
                 <Link
                   href="/signup"
                   className="btn btn-primary w-full sm:w-auto px-8 py-3.5 font-bold"
-                  style={{ boxShadow: "0 0 40px rgba(255,78,42,0.25)" }}
+                  style={{ boxShadow: "0 0 40px color-mix(in srgb, var(--accent) 25%, transparent)" }}
                 >
                   Create your free account
                   <ArrowRight size={14} strokeWidth={2.5} />

@@ -316,7 +316,7 @@ export default function RecommendationsPage() {
             key={key}
             onClick={() => setTab(key)}
             className={`relative px-4 py-1.5 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
-              tab === key ? "text-white" : "text-[var(--text-muted)] hover:text-[var(--text)]"
+              tab === key ? "text-[var(--on-accent)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"
             }`}
           >
             {tab === key && (

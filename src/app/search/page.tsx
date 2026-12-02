@@ -79,7 +79,7 @@ function TypeTabs({ active, q }: { active: string; q: string }) {
           className="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors"
           style={{
             backgroundColor: value === active ? "var(--accent)" : "transparent",
-            color: value === active ? "#fff" : "var(--text-muted)",
+            color: value === active ? "var(--on-accent)" : "var(--text-muted)",
           }}
         >
           {label}

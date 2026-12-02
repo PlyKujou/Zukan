@@ -179,7 +179,7 @@ export function ReviewSection({ malId, animeTitle, mediaType = "anime" }: Props)
                   className="w-8 h-8 rounded-lg text-sm font-bold font-mono-nums transition-colors cursor-pointer"
                   style={{
                     backgroundColor: rating === n ? "var(--accent)" : "var(--surface-2)",
-                    color: rating === n ? "#fff" : "var(--text-muted)",
+                    color: rating === n ? "var(--on-accent)" : "var(--text-muted)",
                     border: `1px solid ${rating === n ? "var(--accent)" : "var(--border)"}`,
                   }}
                 >

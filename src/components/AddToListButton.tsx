@@ -131,7 +131,7 @@ export function AddToListButton({ malId, title, imageUrl, episodes, mediaType = 
                   className="text-left px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer hover:bg-[var(--surface)]"
                   style={{
                     backgroundColor: current?.status === s ? "var(--accent)" : "transparent",
-                    color: current?.status === s ? "#fff" : "var(--text)",
+                    color: current?.status === s ? "var(--on-accent)" : "var(--text)",
                   }}
                 >
                   {STATUS_LABELS[s]}

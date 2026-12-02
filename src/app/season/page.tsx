@@ -145,14 +145,14 @@ export default async function SeasonPage({ searchParams }: Props) {
             <Link
               href="/season?view=schedule"
               className="px-3 py-1.5 text-sm font-medium"
-              style={{ backgroundColor: view === "schedule" ? "var(--accent)" : "var(--surface)", color: view === "schedule" ? "#fff" : "var(--text-muted)" }}
+              style={{ backgroundColor: view === "schedule" ? "var(--accent)" : "var(--surface)", color: view === "schedule" ? "var(--on-accent)" : "var(--text-muted)" }}
             >
               Schedule
             </Link>
             <Link
               href={`/season?view=grid&year=${year}&season=${season}`}
               className="px-3 py-1.5 text-sm font-medium"
-              style={{ backgroundColor: view === "grid" ? "var(--accent)" : "var(--surface)", color: view === "grid" ? "#fff" : "var(--text-muted)" }}
+              style={{ backgroundColor: view === "grid" ? "var(--accent)" : "var(--surface)", color: view === "grid" ? "var(--on-accent)" : "var(--text-muted)" }}
             >
               Grid
             </Link>
@@ -194,8 +194,8 @@ export default async function SeasonPage({ searchParams }: Props) {
                     border: `1px solid ${isToday ? "var(--accent)" : "var(--border)"}`,
                   }}
                 >
-                  <p className="text-sm font-bold uppercase tracking-wider" style={{ color: isToday ? "#fff" : "var(--text)" }}>{DAYS[jsDay]}</p>
-                  <p className="text-xs font-mono-nums" style={{ color: isToday ? "rgba(255,255,255,0.75)" : "var(--text-muted)" }}>
+                  <p className="text-sm font-bold uppercase tracking-wider" style={{ color: isToday ? "var(--on-accent)" : "var(--text)" }}>{DAYS[jsDay]}</p>
+                  <p className="text-xs font-mono-nums" style={{ color: isToday ? "color-mix(in srgb, var(--on-accent) 75%, transparent)" : "var(--text-muted)" }}>
                     {date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                   </p>
                 </div>
