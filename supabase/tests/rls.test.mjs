@@ -17,7 +17,7 @@ const stubs = `
 create role anon; create role authenticated; create role service_role;
 create schema auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text,
-  raw_user_meta_data jsonb default '{}', created_at timestamptz default now(), email_confirmed_at timestamptz);
+  raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{"provider": "email"}', created_at timestamptz default now(), email_confirmed_at timestamptz);
 create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create schema storage;
@@ -43,6 +43,7 @@ const files = [
   "supabase/migrations/010_direct_messages.sql",
   "supabase/migrations/011_profile_relationships.sql",
   "supabase/migrations/012_palette.sql",
+  "supabase/migrations/013_onboarding.sql",
 ];
 
 let failures = 0;
@@ -58,7 +59,7 @@ for (const f of files.slice(5)) {
   try { await db.exec(readFileSync(join(repo, f), "utf8")); }
   catch (e) { console.log(`RE-RUN ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
-console.log("re-run of 004–012 OK (idempotent)");
+console.log("re-run of 004–013 OK (idempotent)");
 
 // Supabase's default grants
 await db.exec(`
@@ -96,6 +97,19 @@ const [tp] = await q(`select is_teen, profile_visibility, list_visibility, manua
 ok(tp.is_teen && tp.profile_visibility === "followers" && tp.manual_follow_approval, "teen gets safe defaults");
 ok((await q(`select 1 from user_private where user_id = $1`, [noAge])).length === 0, "no birth date → no user_private row (age prompt later)");
 ok((await q(`select 1 from user_settings where user_id = $1`, [alice])).length === 1, "settings row auto-created");
+
+// onboarding: new accounts are flagged pending; Google-style sign-ups (no
+// username/DOB in metadata) always get a valid, unique profile
+const [am] = await q(`select raw_app_meta_data from auth.users where id = $1`, [alice]);
+ok(am.raw_app_meta_data.onboarding === "pending" && am.raw_app_meta_data.provider === "email", "new account marked onboarding pending (other app_metadata kept)");
+const g1 = (await q(`insert into auth.users (email) values ('alice@gmail.test') returning id`))[0].id;
+const g2 = (await q(`insert into auth.users (email) values ('first.last+x@gmail.test') returning id`))[0].id;
+const g3 = (await q(`insert into auth.users (email) values ('a@gmail.test') returning id`))[0].id;
+const gnames = Object.fromEntries((await q(`select id, username from profiles where id in ($1, $2, $3)`, [g1, g2, g3])).map((r) => [r.id, r.username]));
+ok(gnames[g1] && gnames[g1] !== "alice" && /^alice\d{4}$/.test(gnames[g1]), "taken email prefix → profile still created with unique name");
+ok(gnames[g2] === "firstlastx", "email prefix sanitised to a valid username");
+ok(gnames[g3] === "usera", "too-short prefix padded to 3+ chars");
+ok((await q(`select 1 from user_private where user_id = $1`, [g1])).length === 0, "Google-style account has no birth date until onboarding");
 
 // users can't flip server-managed profile columns
 await as(alice, `update profiles set is_teen = true, account_state = 'active', bio = 'hi' where id = $1`, [alice]);

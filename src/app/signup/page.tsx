@@ -4,10 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { GENRES } from "@/lib/genres";
-import { ImportPanel } from "@/components/ImportPanel";
-import { PalettePicker } from "@/components/PalettePicker";
 
 function GoogleIcon() {
   return (
@@ -24,10 +20,6 @@ export default function SignupPage() {
   const router = useRouter();
   const supabase = createClient();
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [userId, setUserId] = useState<string | null>(null);
-
-  // Step 1
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -35,10 +27,6 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-
-  // Step 2
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [saving, setSaving] = useState(false);
 
   async function submitAccount(e: React.FormEvent) {
     e.preventDefault();
@@ -57,6 +45,15 @@ export default function SignupPage() {
       return;
     }
     setLoading(true);
+    // The account trigger would quietly pick a different name if this one is
+    // taken, so check first. (`_` is a LIKE wildcard, hence the escape.)
+    const { data: taken } = await supabase.from("profiles").select("id")
+      .ilike("username", username.replace(/_/g, "\\_")).limit(1);
+    if (taken?.length) {
+      setError("That username is already taken.");
+      setLoading(false);
+      return;
+    }
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -70,34 +67,17 @@ export default function SignupPage() {
         setError("Check your email to confirm your account before logging in.");
         setLoading(false);
       } else {
-        setUserId(data.user?.id ?? null);
-        setStep(2); // color scheme
-        setLoading(false);
+        // Color scheme, genres and import happen in /onboarding — the same
+        // steps Google sign-ins go through. Refresh first so the session carries
+        // the "onboarding pending" flag the DB trigger set.
+        await supabase.auth.refreshSession();
+        router.refresh();
+        router.push("/onboarding");
       }
     } catch {
       setError("Could not reach the server. Please try again.");
       setLoading(false);
     }
-  }
-
-  function toggleGenre(g: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      next.has(g) ? next.delete(g) : next.add(g);
-      return next;
-    });
-  }
-
-  async function savePreferences(skip = false) {
-    setSaving(true);
-    if (!skip && selected.size > 0 && userId) {
-      await supabase
-        .from("profiles")
-        .update({ favorite_genres: [...selected] })
-        .eq("id", userId);
-    }
-    setSaving(false);
-    setStep(4);
   }
 
   async function signInWithGoogle() {
@@ -110,120 +90,6 @@ export default function SignupPage() {
       setError("Google sign-in failed. Please try again.");
       setGoogleLoading(false);
     }
-  }
-
-  if (step === 4) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-lg">
-          <div className="text-center mb-8">
-            <p className="eyebrow mb-2">Step 4 of 4</p>
-            <h1 className="text-2xl font-bold mb-2">Import your list</h1>
-            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-              Already tracking anime elsewhere? Bring it all in — or skip and start fresh.
-            </p>
-          </div>
-
-          {userId && (
-            <ImportPanel
-              userId={userId}
-              onDone={() => {
-                router.refresh();
-                router.push("/dashboard");
-              }}
-            />
-          )}
-
-          <button
-            onClick={() => { router.refresh(); router.push("/dashboard"); }}
-            className="btn btn-ghost w-full mt-4 py-2.5"
-          >
-            Skip — start fresh
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (step === 2) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-lg">
-          <div className="text-center mb-8">
-            <p className="eyebrow mb-2">Step 2 of 4</p>
-            <h1 className="text-2xl font-bold mb-2">Pick your colors</h1>
-            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-              Choose a color scheme for Zukan. You can change it any time in Settings.
-            </p>
-          </div>
-
-          <div className="mb-8">
-            <PalettePicker />
-          </div>
-
-          <button onClick={() => setStep(3)} className="btn btn-primary w-full py-2.5">
-            Continue
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (step === 3) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-lg">
-          <div className="text-center mb-8">
-            <p className="eyebrow mb-2">Step 3 of 4</p>
-            <h1 className="text-2xl font-bold mb-2">What do you like?</h1>
-            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-              Pick your favourite genres — we&apos;ll use these on your profile.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2 mb-8 justify-center">
-            {GENRES.map((g) => {
-              const on = selected.has(g);
-              return (
-                <motion.button
-                  key={g}
-                  type="button"
-                  onClick={() => toggleGenre(g)}
-                  whileTap={{ scale: 0.94 }}
-                  animate={{ scale: on ? 1.05 : 1 }}
-                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                  className="px-4 py-2 rounded-full text-sm font-medium cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: on ? "var(--accent)" : "var(--surface)",
-                    color: on ? "var(--on-accent)" : "var(--text-muted)",
-                    border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`,
-                  }}
-                >
-                  {g}
-                </motion.button>
-              );
-            })}
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              onClick={() => savePreferences(false)}
-              disabled={saving || selected.size === 0}
-              className="btn btn-primary flex-1 py-2.5 disabled:opacity-40"
-            >
-              {saving ? "Saving…" : `Continue with ${selected.size > 0 ? selected.size + " selected" : "selection"}`}
-            </button>
-            <button
-              onClick={() => savePreferences(true)}
-              disabled={saving}
-              className="btn btn-ghost px-4 py-2.5"
-            >
-              Skip
-            </button>
-          </div>
-        </div>
-      </div>
-    );
   }
 
   return (

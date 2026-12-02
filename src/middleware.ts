@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { allowedDuringOnboarding, needsOnboarding } from "@/lib/account/onboarding";
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -38,6 +39,18 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
+  }
+
+  // New accounts (email or Google) must finish onboarding — username, date of
+  // birth, color scheme, genres, import — before using the rest of the site.
+  if (session && needsOnboarding(session.user) && !allowedDuringOnboarding(request.nextUrl.pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/onboarding";
+    url.search = "";
+    const res = NextResponse.redirect(url);
+    // Keep any refreshed auth cookies.
+    supabaseResponse.cookies.getAll().forEach((c) => res.cookies.set(c));
+    return res;
   }
 
   return supabaseResponse;
