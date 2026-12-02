@@ -44,6 +44,7 @@ const files = [
   "supabase/migrations/011_profile_relationships.sql",
   "supabase/migrations/012_palette.sql",
   "supabase/migrations/013_onboarding.sql",
+  "supabase/migrations/014_color_mode.sql",
 ];
 
 let failures = 0;
@@ -59,7 +60,7 @@ for (const f of files.slice(5)) {
   try { await db.exec(readFileSync(join(repo, f), "utf8")); }
   catch (e) { console.log(`RE-RUN ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
-console.log("re-run of 004–013 OK (idempotent)");
+console.log("re-run of 004–014 OK (idempotent)");
 
 // Supabase's default grants
 await db.exec(`
@@ -128,6 +129,9 @@ await as(alice, `update user_settings set palette = 'matcha' where user_id = $1`
 const pals = Object.fromEntries((await q(`select user_id, palette from user_settings where user_id in ($1, $2)`, [alice, bob])).map((r) => [r.user_id, r.palette]));
 ok(pals[alice] === "sakura" && pals[bob] === "vermilion", "palette: own update works, can't change someone else's");
 ok((await tryAs(alice, `update user_settings set palette = 'hotdog' where user_id = $1`, [alice]))?.includes("user_settings_palette_check"), "palette: unknown value rejected");
+await as(alice, `update user_settings set color_mode = 'light' where user_id = $1`, [alice]);
+ok((await q(`select color_mode from user_settings where user_id = $1`, [alice]))[0].color_mode === "light", "color_mode: own update works");
+ok((await tryAs(alice, `update user_settings set color_mode = 'neon' where user_id = $1`, [alice]))?.includes("user_settings_color_mode_check"), "color_mode: unknown value rejected");
 
 // list visibility
 await q(`update profiles set profile_visibility = 'private' where id = $1`, [carol]);

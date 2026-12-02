@@ -48,7 +48,7 @@ function AnimeCardSmall({ anime, zukanRating }: { anime: JikanAnime; zukanRating
           {anime.score && (
             <div
               className="flex items-center gap-1 text-xs font-bold px-1.5 py-0.5 rounded-md font-mono-nums"
-              style={{ backgroundColor: "rgba(11,9,8,0.8)", color: "var(--accent-2)", backdropFilter: "blur(4px)" }}
+              style={{ backgroundColor: "rgba(11,9,8,0.8)", color: "#ffb257", backdropFilter: "blur(4px)" }}
             >
               <Star size={10} fill="currentColor" strokeWidth={0} />
               {anime.score}
@@ -426,7 +426,7 @@ async function LandingPage() {
           ))}
         </div>
         {/* Dark gradient overlay */}
-        <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, rgba(11,9,8,0.92) 0%, rgba(11,9,8,0.7) 35%, rgba(11,9,8,0.95) 85%, rgba(11,9,8,1) 100%)" }} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, color-mix(in srgb, var(--bg) 92%, transparent) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 35%, color-mix(in srgb, var(--bg) 95%, transparent) 85%, color-mix(in srgb, var(--bg) 100%, transparent) 100%)" }} />
         {/* Radial glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={{
           width: 800, height: 400,

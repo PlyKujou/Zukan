@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { GENRES } from "@/lib/genres";
 import { ImportPanel } from "@/components/ImportPanel";
 import { PalettePicker } from "@/components/PalettePicker";
+import { ModePicker } from "@/components/ModePicker";
 import { api, ClientApiError } from "@/components/social/api";
 
 // Account setup after the account exists. Email signups arrive here from the
@@ -139,7 +140,8 @@ export default function OnboardingPage() {
   if (step === "color") {
     return (
       <Shell>
-        <Header step={stepNo} title="Pick your colors" sub="Choose a color scheme for Zukan. You can change it any time in Settings." />
+        <Header step={stepNo} title="Pick your colors" sub="Light or dark, and a color scheme. You can change these any time in Settings." />
+        <div className="mb-5"><ModePicker /></div>
         <div className="mb-8"><PalettePicker /></div>
         <button onClick={() => setStep("genres")} className="btn btn-primary w-full py-2.5">Continue</button>
       </Shell>

@@ -317,7 +317,7 @@ export default async function PublicProfilePage({ params, searchParams }: Props)
                   <Link key={entry.id} href={`/anime/${entry.mal_id}`} className="group">
                     <div className="relative aspect-[2/3] rounded-lg overflow-hidden" style={{ border: "1px solid var(--border)" }}>
                       <Image src={entry.image_url} alt={entry.title} fill className="object-cover transition-transform duration-300 group-hover:scale-105" sizes="100px" />
-                      <div className="absolute bottom-1 right-1 flex items-center gap-0.5 text-xs font-bold px-1 py-0.5 rounded font-mono-nums" style={{ backgroundColor: "rgba(11,9,8,0.8)", color: "var(--accent-2)" }}>
+                      <div className="absolute bottom-1 right-1 flex items-center gap-0.5 text-xs font-bold px-1 py-0.5 rounded font-mono-nums" style={{ backgroundColor: "rgba(11,9,8,0.8)", color: "#ffb257" }}>
                         <Star size={9} fill="currentColor" strokeWidth={0} />
                         {entry.rating}
                       </div>

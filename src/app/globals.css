@@ -1,47 +1,73 @@
 @import "tailwindcss";
 
-/* ── Default theme (Zukan Ink) ── */
+/* ── Color tokens ─────────────────────────────────────────────────────────
+   Two independent choices, both on <html> and set in Settings → Appearance:
+   - data-mode="light" switches the neutrals to "Paper" (dark "Ink" is the
+     default, no attribute). "System" is resolved to one of these by the boot
+     script in layout.tsx.
+   - data-palette picks the accent. Each palette defines a dark and a light
+     value (--pal*); the mode decides which becomes --accent.
+   Keep palettes in sync with src/lib/palette.ts and migration 012.
+   ───────────────────────────────────────────────────────────────────────── */
 :root {
+  color-scheme: dark;
   --bg: #0b0908;
   --surface: #14100e;
   --surface-2: #1e1815;
   --border: #2b241f;
-  --accent: #ff4e2a;
-  --accent-hover: #ff6f4f;
-  --accent-dim: color-mix(in srgb, var(--accent) 12%, transparent);
-  --accent-dim-border: color-mix(in srgb, var(--accent) 30%, transparent);
   --on-accent: #140a06;
   --accent-2: #ffb257;
-  --accent-2-dim: rgba(255, 178, 87, 0.14);
+  --accent-2-dim: color-mix(in srgb, var(--accent-2) 14%, transparent);
   --text: #f4ede3;
   --text-muted: #9c8f80;
   --destructive: #ff5c5c;
   --success: #46d69a;
   --warning: #ffb257;
+  --shadow: rgba(0, 0, 0, 0.35);
+  --grain-opacity: 0.045;
+
+  /* vermilion (default palette) */
+  --pal: #ff4e2a;       --pal-hover: #ff6f4f;
+  --pal-light: #c4351a; --pal-light-hover: #a82c14;
 }
 
-/* ── Color schemes (data-palette on <html>, chosen in Settings → Appearance).
-   Only the accent changes; --accent-dim/--accent-dim-border derive from it.
-   Keep in sync with src/lib/palette.ts. Vermilion is the :root default. ── */
-[data-palette="sakura"] {
-  --accent: #ff7aa8;
-  --accent-hover: #ff97bc;
+[data-mode="light"] {
+  color-scheme: light;
+  --bg: #f6f1e9;
+  --surface: #fffcf7;
+  --surface-2: #ece5d9;
+  --border: #d9cfbf;
+  --on-accent: #ffffff;
+  --accent-2: #95560a;
+  --text: #1c1612;
+  --text-muted: #6a5d50;
+  --destructive: #c62828;
+  --success: #1f7a50;
+  --warning: #95560a;
+  --shadow: rgba(60, 40, 20, 0.1);
+  --grain-opacity: 0;
 }
-[data-palette="matcha"] {
-  --accent: #7fd18b;
-  --accent-hover: #9bdda4;
+
+[data-palette="vermilion"] { --pal: #ff4e2a; --pal-hover: #ff6f4f; --pal-light: #c4351a; --pal-light-hover: #a82c14; }
+[data-palette="sakura"] { --pal: #ff7aa8; --pal-hover: #ff97bc; --pal-light: #b8336a; --pal-light-hover: #9e2a5b; }
+[data-palette="matcha"] { --pal: #7fd18b; --pal-hover: #9bdda4; --pal-light: #2f7a3d; --pal-light-hover: #266632; }
+[data-palette="indigo"] { --pal: #8b8cff; --pal-hover: #a7a8ff; --pal-light: #4b46c8; --pal-light-hover: #3d38ad; }
+[data-palette="tsuki"]  { --pal: #e8d27a; --pal-hover: #f0de9a; --pal-light: #7a6414; --pal-light-hover: #66530f; }
+[data-palette="ocean"]  { --pal: #4fc3f7; --pal-hover: #74d0f9; --pal-light: #0b6e99; --pal-light-hover: #095b7f; }
+
+/* Resolve the accent. Also applied to any element with data-palette, so a
+   swatch can preview a palette in the current mode. */
+:root, [data-palette] {
+  --accent: var(--pal);
+  --accent-hover: var(--pal-hover);
 }
-[data-palette="indigo"] {
-  --accent: #8b8cff;
-  --accent-hover: #a7a8ff;
+[data-mode="light"], [data-mode="light"] [data-palette] {
+  --accent: var(--pal-light);
+  --accent-hover: var(--pal-light-hover);
 }
-[data-palette="tsuki"] {
-  --accent: #e8d27a;
-  --accent-hover: #f0de9a;
-}
-[data-palette="ocean"] {
-  --accent: #4fc3f7;
-  --accent-hover: #74d0f9;
+:root {
+  --accent-dim: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-dim-border: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 /* ── Theme slots — future structural themes override these ── */
@@ -101,7 +127,7 @@ body::after {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.045;
+  opacity: var(--grain-opacity);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 160px 160px;
 }
@@ -165,7 +191,7 @@ h1, h2, h3, h4 {
 .card-hover:hover {
   border-color: var(--accent-dim-border);
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 12px 32px var(--shadow);
 }
 
 /* ── Buttons ── */

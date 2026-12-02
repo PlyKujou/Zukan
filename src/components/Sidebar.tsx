@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { UnseenBadge } from "@/components/social/UnseenBadge";
-import { applyPalette, currentPalette, isPalette } from "@/lib/palette";
+import { applyMode, applyPalette, currentMode, currentPalette, isModePref, isPalette } from "@/lib/palette";
 import {
   Home,
   Search,
@@ -324,14 +324,15 @@ export function Sidebar() {
             setDisplayName(p?.display_name ?? null);
             setAvatarUrl(p?.avatar_url ?? null);
           });
-        // The account's saved color scheme wins over this device's, so it follows you.
+        // The account's saved color scheme and mode win over this device's, so they follow you.
         supabase
           .from("user_settings")
-          .select("palette")
+          .select("*") // whichever of palette (012) / color_mode (014) exist
           .eq("user_id", data.user.id)
           .maybeSingle()
           .then(({ data: s }) => {
             if (isPalette(s?.palette) && s.palette !== currentPalette()) applyPalette(s.palette);
+            if (isModePref(s?.color_mode) && s.color_mode !== currentMode()) applyMode(s.color_mode);
           });
       }
     });
@@ -370,7 +371,7 @@ export function Sidebar() {
       <header
         className="fixed top-0 left-0 right-0 h-14 flex items-center justify-between px-4 z-40 lg:hidden"
         style={{
-          backgroundColor: "rgba(11, 9, 8, 0.85)",
+          backgroundColor: "color-mix(in srgb, var(--bg) 85%, transparent)",
           backdropFilter: "blur(12px)",
           borderBottom: "1px solid var(--border)",
         }}

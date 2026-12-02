@@ -377,7 +377,7 @@ function CardContent({ anime }: { anime: Anime }) {
       <div className="absolute bottom-0 left-0 right-0 p-5">
         <div className="flex items-center gap-2 mb-1.5">
           {anime.score && (
-            <span className="flex items-center gap-1 text-xs font-bold px-1.5 py-0.5 rounded font-mono-nums" style={{ backgroundColor: "rgba(11,9,8,0.7)", color: "var(--accent-2)" }}>
+            <span className="flex items-center gap-1 text-xs font-bold px-1.5 py-0.5 rounded font-mono-nums" style={{ backgroundColor: "rgba(11,9,8,0.7)", color: "#ffb257" }}>
               <Star size={10} fill="currentColor" strokeWidth={0} />
               {anime.score}
             </span>

@@ -302,7 +302,7 @@ export default async function SeasonPage({ searchParams }: Props) {
                   )}
                   <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
                     {a.score && (
-                      <div className="flex items-center gap-1 text-xs font-bold px-1.5 py-0.5 rounded-md font-mono-nums" style={{ backgroundColor: "rgba(11,9,8,0.8)", color: "var(--accent-2)", backdropFilter: "blur(4px)" }}>
+                      <div className="flex items-center gap-1 text-xs font-bold px-1.5 py-0.5 rounded-md font-mono-nums" style={{ backgroundColor: "rgba(11,9,8,0.8)", color: "#ffb257", backdropFilter: "blur(4px)" }}>
                         <Star size={10} fill="currentColor" strokeWidth={0} />
                         {a.score}
                       </div>

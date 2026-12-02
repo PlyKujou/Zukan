@@ -32,5 +32,60 @@ export function currentPalette(): PaletteId {
   return isPalette(v) ? v : DEFAULT_PALETTE;
 }
 
-/** Runs in <head> before first paint so there is no flash of the default color. */
-export const PALETTE_BOOT_SCRIPT = `try{var p=localStorage.getItem(${JSON.stringify(PALETTE_STORAGE_KEY)});if(p&&${JSON.stringify(PALETTES.map((p) => p.id))}.indexOf(p)>0)document.documentElement.setAttribute("data-palette",p)}catch(e){}`;
+// ─── Light / dark mode ──────────────────────────────────────────────────────
+// The preference is light, dark or system; <html data-mode="light"> is set only
+// when the resolved mode is light (dark is the default look).
+
+export const MODES = [
+  { id: "dark",   label: "Dark",   hint: "Ink — warm blacks" },
+  { id: "light",  label: "Light",  hint: "Paper — warm whites" },
+  { id: "system", label: "System", hint: "Follow your device" },
+] as const;
+
+export type ModePref = (typeof MODES)[number]["id"];
+export const DEFAULT_MODE: ModePref = "dark";
+export const MODE_STORAGE_KEY = "zukan-mode";
+
+export function isModePref(v: unknown): v is ModePref {
+  return typeof v === "string" && MODES.some((m) => m.id === v);
+}
+
+const LIGHT_QUERY = "(prefers-color-scheme: light)";
+
+function resolveMode(pref: ModePref): "dark" | "light" {
+  if (pref === "system") return window.matchMedia(LIGHT_QUERY).matches ? "light" : "dark";
+  return pref;
+}
+
+function setModeAttr(pref: ModePref) {
+  if (resolveMode(pref) === "light") document.documentElement.setAttribute("data-mode", "light");
+  else document.documentElement.removeAttribute("data-mode");
+}
+
+/** Apply on this device and remember it. "system" follows OS changes live (see boot script). */
+export function applyMode(pref: ModePref) {
+  try { localStorage.setItem(MODE_STORAGE_KEY, pref); } catch { /* private mode */ }
+  setModeAttr(pref);
+}
+
+export function currentMode(): ModePref {
+  try {
+    const v = localStorage.getItem(MODE_STORAGE_KEY);
+    return isModePref(v) ? v : DEFAULT_MODE;
+  } catch {
+    return DEFAULT_MODE;
+  }
+}
+
+/**
+ * Runs in <head> before first paint so there is no flash of the wrong colors.
+ * Also keeps "system" in step with the OS while the page is open.
+ */
+export const APPEARANCE_BOOT_SCRIPT = `try{
+var d=document.documentElement,ls=localStorage;
+var p=ls.getItem(${JSON.stringify(PALETTE_STORAGE_KEY)});
+if(p&&${JSON.stringify(PALETTES.map((p) => p.id))}.indexOf(p)>0)d.setAttribute("data-palette",p);
+var q=window.matchMedia(${JSON.stringify(LIGHT_QUERY)});
+var sync=function(){var m=ls.getItem(${JSON.stringify(MODE_STORAGE_KEY)});var light=m==="light"||(m==="system"&&q.matches);if(light)d.setAttribute("data-mode","light");else d.removeAttribute("data-mode")};
+sync();q.addEventListener("change",sync);
+}catch(e){}`;

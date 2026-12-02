@@ -40,16 +40,18 @@ export function PalettePicker({ onChange }: { onChange?: (id: PaletteId) => void
               role="radio"
               aria-checked={on}
               onClick={() => pick(p.id)}
+              // data-palette scopes --accent to this palette, in the current mode
+              data-palette={p.id}
               className="relative text-left rounded-xl p-3 cursor-pointer transition-colors"
               style={{
                 backgroundColor: on ? "var(--surface-2)" : "var(--surface)",
-                border: `1px solid ${on ? p.swatch : "var(--border)"}`,
-                boxShadow: on ? `0 0 0 1px ${p.swatch}` : undefined,
+                border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`,
+                boxShadow: on ? "0 0 0 1px var(--accent)" : undefined,
               }}
             >
               <div className="flex items-center gap-2.5 mb-2">
-                <span className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center" style={{ backgroundColor: p.swatch }}>
-                  {on && <Check size={14} strokeWidth={3} style={{ color: "#140a06" }} />}
+                <span className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center" style={{ backgroundColor: "var(--accent)" }}>
+                  {on && <Check size={14} strokeWidth={3} style={{ color: "var(--on-accent)" }} />}
                 </span>
                 <span className="text-sm font-semibold">{p.label}</span>
               </div>
